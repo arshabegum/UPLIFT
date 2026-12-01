@@ -8,6 +8,7 @@ import { ChatbotPreference } from '../models/ChatbotPreference';
 import { Employee } from '../models/Employee';
 import { LearningStreak } from '../models/LearningStreak';
 import { isSmtpConfigured, sendPasswordResetEmail } from '../services/emailService';
+import { deleteStoredImage, uploadAvatarImageFile } from '../services/imageStorageService';
 import { AppError } from '../utils/AppError';
 import {
   changePasswordSchema,
@@ -219,16 +220,9 @@ export async function updateProfile(
 ): Promise<void> {
   try {
     const parsed = updateProfileSchema.parse(req.body);
-    const updates: Record<string, unknown> = { ...parsed };
-    if (parsed.name) {
-      const parts = parsed.name.trim().split(/\s+/).filter(Boolean);
-      updates.firstName = parts[0] || '';
-      updates.lastName = parts.slice(1).join(' ') || '';
-    }
-
     const employee = await Employee.findByIdAndUpdate(
       req.employeeId,
-      { $set: updates },
+      { $set: parsed },
       { new: true, runValidators: true }
     );
 
@@ -239,6 +233,72 @@ export async function updateProfile(
     res.json({
       success: true,
       message: 'Profile updated successfully.',
+      data: formatEmployeeProfile(employee),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function uploadAvatar(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const file = req.file;
+    if (!file) {
+      throw new AppError('Please select an image file to upload.', 400);
+    }
+
+    const employee = await Employee.findById(req.employeeId);
+    if (!employee) {
+      throw new AppError('Employee profile not found.', 404);
+    }
+
+    if (employee.avatarPublicId && employee.avatarStorageProvider) {
+      await deleteStoredImage(employee.avatarPublicId, employee.avatarStorageProvider);
+    }
+
+    const stored = await uploadAvatarImageFile(file, String(employee._id));
+    employee.avatarUrl = stored.url;
+    employee.avatarPublicId = stored.publicId;
+    employee.avatarStorageProvider = stored.storageProvider;
+    await employee.save();
+
+    res.json({
+      success: true,
+      message: 'Profile picture updated successfully.',
+      data: formatEmployeeProfile(employee),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function removeAvatar(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const employee = await Employee.findById(req.employeeId);
+    if (!employee) {
+      throw new AppError('Employee profile not found.', 404);
+    }
+
+    if (employee.avatarPublicId && employee.avatarStorageProvider) {
+      await deleteStoredImage(employee.avatarPublicId, employee.avatarStorageProvider);
+    }
+
+    employee.avatarUrl = '';
+    employee.avatarPublicId = '';
+    employee.avatarStorageProvider = '';
+    await employee.save();
+
+    res.json({
+      success: true,
+      message: 'Profile picture removed.',
       data: formatEmployeeProfile(employee),
     });
   } catch (err) {

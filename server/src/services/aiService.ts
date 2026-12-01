@@ -127,9 +127,16 @@ function buildSystemPrompt(ctx: CompanionContext, intent: MessageIntent): string
       ? 'The employee is having a personal or everyday conversation (possibly sharing feelings, stress, motivation, or day-to-day reflections). Respond supportively, naturally, and empathetically like a trusted companion without sounding robotic.'
       : 'Respond naturally, adapting to whether the user wants friendly conversation or practical professional guidance.';
 
+  const roleContext =
+    ctx.jobTitle && ctx.department
+      ? `You are assisting ${ctx.employeeName}, who works as ${ctx.jobTitle} in ${ctx.department}.`
+      : ctx.jobTitle
+      ? `You are assisting ${ctx.employeeName} (${ctx.jobTitle}).`
+      : `You are assisting ${ctx.employeeName}.`;
+
   return [
     `You are ${ctx.botName}, the personalized AI companion inside UPLIFT (Employee Growth and Personal Companion Platform).`,
-    `You are assisting ${ctx.employeeName}, who works as ${ctx.jobTitle} in ${ctx.department}.`,
+    roleContext,
     toneInstruction,
     modeInstruction,
     'Keep responses concise, readable, and genuinely helpful. Never invent fake company policies or claim actions you cannot perform.',

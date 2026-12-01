@@ -101,13 +101,48 @@ describe('UPLIFT Full-Stack API Integration Tests', () => {
     expect(goodLogin.status).toBe(200);
     tokenA = goodLogin.body.data.token;
 
-    // Profile update
+    // Authenticated /me returns MongoDB employee firstName, lastName, email
+    const me = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${tokenA}`);
+    expect(me.status).toBe(200);
+    expect(me.body.data.firstName).toBe('Alice');
+    expect(me.body.data.lastName).toBe('Vance');
+    expect(me.body.data.email).toBe('alice@uplift.test');
+
+    // Profile update cannot alter firstName, lastName, or email
     const prof = await request(app)
       .patch('/api/auth/profile')
       .set('Authorization', `Bearer ${tokenA}`)
-      .send({ bio: 'Distributed systems enthusiast' });
+      .send({
+        firstName: 'Hacked',
+        lastName: 'Name',
+        email: 'hacked@uplift.test',
+        bio: 'Distributed systems enthusiast',
+      });
     expect(prof.status).toBe(200);
     expect(prof.body.data.bio).toBe('Distributed systems enthusiast');
+    expect(prof.body.data.firstName).toBe('Alice');
+    expect(prof.body.data.lastName).toBe('Vance');
+    expect(prof.body.data.email).toBe('alice@uplift.test');
+
+    // Profile picture upload and removal
+    const avatarPng = Buffer.from(
+      '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c63000100000500010d0a2db40000000049454e44ae426082',
+      'hex'
+    );
+    const upAvatar = await request(app)
+      .post('/api/auth/avatar')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .attach('avatar', avatarPng, { filename: 'avatar.png', contentType: 'image/png' });
+    expect(upAvatar.status).toBe(200);
+    expect(upAvatar.body.data.avatarUrl).toContain('/uploads/avatars/');
+
+    const rmAvatar = await request(app)
+      .delete('/api/auth/avatar')
+      .set('Authorization', `Bearer ${tokenA}`);
+    expect(rmAvatar.status).toBe(200);
+    expect(rmAvatar.body.data.avatarUrl).toBe('');
   });
 
   it('tracks learning progress, updates streaks and achievements, and maintains daily motivation', async () => {

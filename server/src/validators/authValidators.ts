@@ -31,7 +31,6 @@ export const resetPasswordSchema = z.object({
 });
 
 export const updateProfileSchema = z.object({
-  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100).optional(),
   jobTitle: z.string().trim().min(2, 'Job title must be at least 2 characters').max(100).optional(),
   department: z.string().trim().min(2, 'Department must be at least 2 characters').max(100).optional(),
   bio: z.string().trim().max(500).optional(),

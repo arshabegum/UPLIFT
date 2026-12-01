@@ -4,7 +4,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import { env } from '../config/env';
 
-const LOCAL_UPLOAD_ROOT = path.resolve(process.cwd(), 'uploads', 'diary');
+const UPLOADS_ROOT = path.resolve(process.cwd(), 'uploads');
 
 export function isCloudinaryConfigured(): boolean {
   return Boolean(
@@ -26,15 +26,16 @@ export interface StoredImageResult {
   storageProvider: 'cloudinary' | 'local';
 }
 
-export async function uploadDiaryImageFile(
+async function uploadImageFile(
   file: Express.Multer.File,
+  category: 'diary' | 'avatars',
   employeeId: string
 ): Promise<StoredImageResult> {
   if (isCloudinaryConfigured()) {
     const result = await new Promise<{ secure_url: string; public_id: string }>((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
         {
-          folder: `uplift/diary/${employeeId}`,
+          folder: `uplift/${category}/${employeeId}`,
           resource_type: 'image',
         },
         (err, res) => {
@@ -56,7 +57,7 @@ export async function uploadDiaryImageFile(
   }
 
   // Clean local disk storage fallback
-  const employeeDir = path.join(LOCAL_UPLOAD_ROOT, employeeId);
+  const employeeDir = path.join(UPLOADS_ROOT, category, employeeId);
   await fs.mkdir(employeeDir, { recursive: true });
 
   const ext = path.extname(file.originalname) || '.jpg';
@@ -65,16 +66,35 @@ export async function uploadDiaryImageFile(
   await fs.writeFile(fullPath, file.buffer);
 
   return {
-    url: `/uploads/diary/${employeeId}/${safeName}`,
-    publicId: `${employeeId}/${safeName}`,
+    url: `/uploads/${category}/${employeeId}/${safeName}`,
+    publicId:
+      category === 'diary'
+        ? `${employeeId}/${safeName}`
+        : `${category}/${employeeId}/${safeName}`,
     storageProvider: 'local',
   };
+}
+
+export function uploadDiaryImageFile(
+  file: Express.Multer.File,
+  employeeId: string
+): Promise<StoredImageResult> {
+  return uploadImageFile(file, 'diary', employeeId);
+}
+
+export function uploadAvatarImageFile(
+  file: Express.Multer.File,
+  employeeId: string
+): Promise<StoredImageResult> {
+  return uploadImageFile(file, 'avatars', employeeId);
 }
 
 export async function deleteStoredImage(
   publicId: string,
   storageProvider: 'cloudinary' | 'local'
 ): Promise<void> {
+  if (!publicId) return;
+
   if (storageProvider === 'cloudinary') {
     if (isCloudinaryConfigured()) {
       await cloudinary.uploader.destroy(publicId);
@@ -83,7 +103,12 @@ export async function deleteStoredImage(
   }
 
   const safeRelative = publicId.replace(/\.\./g, '');
-  const fullPath = path.join(LOCAL_UPLOAD_ROOT, safeRelative);
+  const relativeWithFolder =
+    safeRelative.startsWith('avatars/') || safeRelative.startsWith('diary/')
+      ? safeRelative
+      : path.join('diary', safeRelative);
+  const fullPath = path.join(UPLOADS_ROOT, relativeWithFolder);
+
   try {
     await fs.unlink(fullPath);
   } catch (err) {

@@ -219,15 +219,23 @@ export function AppLayout() {
               onClick={() => setProfileMenuOpen((open) => !open)}
               className="flex items-center gap-2.5 py-1.5 px-2.5 rounded-xl hover:bg-slate-100 transition"
             >
-              <div className="h-9 w-9 rounded-full bg-uplift-navy text-white text-xs font-semibold flex items-center justify-center shrink-0">
-                {initials}
-              </div>
+              {employee?.avatarUrl ? (
+                <img
+                  src={employee.avatarUrl}
+                  alt={employee.name}
+                  className="h-9 w-9 rounded-full object-cover border border-uplift-border shrink-0"
+                />
+              ) : (
+                <div className="h-9 w-9 rounded-full bg-uplift-navy text-white text-xs font-semibold flex items-center justify-center shrink-0">
+                  {initials}
+                </div>
+              )}
               <div className="hidden sm:block text-left">
                 <p className="text-sm font-semibold text-uplift-navy leading-tight">
                   {employee?.name}
                 </p>
                 <p className="text-xs text-uplift-muted leading-tight">
-                  {employee?.jobTitle}
+                  {employee?.email}
                 </p>
               </div>
             </button>
@@ -244,9 +252,6 @@ export function AppLayout() {
                       {employee?.name}
                     </p>
                     <p className="text-xs text-uplift-muted truncate">{employee?.email}</p>
-                    <p className="text-[11px] text-uplift-teal font-medium mt-0.5">
-                      {employee?.department}
-                    </p>
                   </div>
                   <button
                     type="button"
