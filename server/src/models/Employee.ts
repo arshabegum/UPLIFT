@@ -1,0 +1,39 @@
+import mongoose, { Document, Schema } from 'mongoose';
+
+export interface IEmployee extends Document {
+  name: string;
+  email: string;
+  passwordHash: string;
+  jobTitle: string;
+  department: string;
+  bio: string;
+  avatarUrl: string;
+  passwordResetTokenHash?: string | null;
+  passwordResetExpiresAt?: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const employeeSchema = new Schema<IEmployee>(
+  {
+    name: { type: String, required: true, trim: true, minlength: 2, maxlength: 100 },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+      index: true,
+    },
+    passwordHash: { type: String, required: true, select: false },
+    jobTitle: { type: String, trim: true, default: 'Software Engineer', maxlength: 100 },
+    department: { type: String, trim: true, default: 'Engineering', maxlength: 100 },
+    bio: { type: String, trim: true, default: '', maxlength: 500 },
+    avatarUrl: { type: String, trim: true, default: '' },
+    passwordResetTokenHash: { type: String, default: null, select: false },
+    passwordResetExpiresAt: { type: Date, default: null, select: false },
+  },
+  { timestamps: true }
+);
+
+export const Employee = mongoose.model<IEmployee>('Employee', employeeSchema);
