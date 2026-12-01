@@ -1,20 +1,20 @@
-import { Award, BookOpenCheck, Flame, Layers } from 'lucide-react';
+import { BookOpenCheck, Flame, Layers, TrendingUp } from 'lucide-react';
 import { DashboardOverview } from '../../types';
 
 export function StatsSummaryCards({ summary }: { summary: DashboardOverview['summary'] }) {
   const cards = [
     {
-      label: 'Learning Tasks Completed',
+      label: 'Learning Activities Completed',
       value: `${summary.completedCount}/${summary.totalLearningActivities}`,
       sub: `${summary.pendingCount} pending`,
       icon: BookOpenCheck,
       iconBg: 'bg-uplift-blue-soft text-uplift-blue',
     },
     {
-      label: 'Total Learning Credits',
-      value: String(summary.totalCredits),
-      sub: 'Earned from tasks & assessments',
-      icon: Award,
+      label: 'Overall Learning Progress',
+      value: `${summary.overallProgressPercent}%`,
+      sub: `${summary.completedThisMonthCount} completed this month`,
+      icon: TrendingUp,
       iconBg: 'bg-uplift-teal-soft text-uplift-teal',
     },
     {
@@ -25,9 +25,9 @@ export function StatsSummaryCards({ summary }: { summary: DashboardOverview['sum
       iconBg: 'bg-amber-50 text-amber-600',
     },
     {
-      label: 'Skills in Progress',
-      value: String(summary.skillsInProgress),
-      sub: `${summary.totalSkills} tracked skills`,
+      label: 'Skills Being Explored',
+      value: String(summary.totalSkills),
+      sub: `${summary.skillsMastered} mastered (80%+)`,
       icon: Layers,
       iconBg: 'bg-indigo-50 text-indigo-600',
     },
@@ -81,7 +81,7 @@ export function StatsSummaryCards({ summary }: { summary: DashboardOverview['sum
           <div className="flex items-center justify-between text-xs font-semibold text-uplift-navy mb-2">
             <span>Monthly Learning Progress</span>
             <span className="text-uplift-blue">
-              {summary.completedThisMonthCount} completed ({summary.monthlyProgressPercent}%)
+              {summary.completedThisMonthCount}/{summary.monthlyGoalActivities} activities ({summary.monthlyProgressPercent}%)
             </span>
           </div>
           <div className="h-2 bg-slate-100 rounded-full overflow-hidden">

@@ -20,7 +20,6 @@ export const createLearningActivitySchema = z.object({
   activityType: z.enum(['reading', 'course', 'practice', 'assessment']).optional(),
   targetMinutes: z.number().min(5).max(1000).optional(),
   completedMinutes: z.number().min(0).max(1000).optional(),
-  creditsReward: z.number().min(1).max(500).optional(),
   status: z.enum(['pending', 'in_progress', 'completed']).optional(),
 });
 

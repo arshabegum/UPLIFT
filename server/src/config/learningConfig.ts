@@ -1,17 +1,4 @@
-import { env } from './env';
-
 export type ActivityType = 'reading' | 'course' | 'practice' | 'assessment';
-
-export const LEARNING_CREDIT_DEFAULTS: Record<ActivityType, number> = {
-  reading: env.CREDITS_LEARNING_TASK,
-  course: env.CREDITS_COURSE,
-  practice: env.CREDITS_PRACTICE,
-  assessment: env.CREDITS_ASSESSMENT,
-};
-
-export function getDefaultCreditsForType(type: ActivityType): number {
-  return LEARNING_CREDIT_DEFAULTS[type] ?? env.CREDITS_LEARNING_TASK;
-}
 
 export interface AchievementDefinition {
   id: string;
@@ -19,7 +6,7 @@ export interface AchievementDefinition {
   description: string;
   badge: string;
   target: number;
-  metric: 'completedActivities' | 'totalCredits' | 'longestStreak' | 'skillsMastered';
+  metric: 'completedActivities' | 'longestStreak' | 'skillsMastered' | 'totalSkills';
 }
 
 export const ACHIEVEMENTS: AchievementDefinition[] = [
@@ -56,12 +43,12 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     metric: 'longestStreak',
   },
   {
-    id: 'credit_collector',
-    title: 'Credit Collector',
-    description: 'Earn 100 learning credits',
-    badge: 'Trophy',
-    target: 100,
-    metric: 'totalCredits',
+    id: 'skill_explorer',
+    title: 'Skill Explorer',
+    description: 'Explore 3 or more skills',
+    badge: 'Compass',
+    target: 3,
+    metric: 'totalSkills',
   },
   {
     id: 'skill_builder',

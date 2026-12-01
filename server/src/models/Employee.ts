@@ -1,6 +1,8 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IEmployee extends Document {
+  firstName: string;
+  lastName: string;
   name: string;
   email: string;
   passwordHash: string;
@@ -16,7 +18,9 @@ export interface IEmployee extends Document {
 
 const employeeSchema = new Schema<IEmployee>(
   {
-    name: { type: String, required: true, trim: true, minlength: 2, maxlength: 100 },
+    firstName: { type: String, trim: true, default: '', maxlength: 50 },
+    lastName: { type: String, trim: true, default: '', maxlength: 50 },
+    name: { type: String, required: true, trim: true, minlength: 1, maxlength: 100 },
     email: {
       type: String,
       required: true,

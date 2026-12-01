@@ -24,13 +24,6 @@ interface WorkAndLearningSectionProps {
   onChanged: () => void;
 }
 
-const DEFAULT_CREDITS_BY_TYPE: Record<ActivityType, number> = {
-  reading: 10,
-  course: 15,
-  practice: 15,
-  assessment: 20,
-};
-
 export function WorkAndLearningSection({
   workTasks,
   learningActivities,
@@ -39,7 +32,7 @@ export function WorkAndLearningSection({
 }: WorkAndLearningSectionProps) {
   const { showToast } = useToast();
 
-  // Work task modal/drawer state
+  // Work task form state
   const [showWorkForm, setShowWorkForm] = useState(false);
   const [workTitle, setWorkTitle] = useState('');
   const [workProject, setWorkProject] = useState('');
@@ -53,7 +46,6 @@ export function WorkAndLearningSection({
   const [actSkill, setActSkill] = useState('');
   const [actType, setActType] = useState<ActivityType>('reading');
   const [actMinutes, setActMinutes] = useState(30);
-  const [actCredits, setActCredits] = useState(10);
   const [savingAct, setSavingAct] = useState(false);
   const [learningFilter, setLearningFilter] = useState<'all' | 'pending' | 'completed'>('all');
 
@@ -116,7 +108,6 @@ export function WorkAndLearningSection({
         skillName: actSkill.trim(),
         activityType: actType,
         targetMinutes: actMinutes,
-        creditsReward: actCredits,
       });
       setActTitle('');
       setActSkill('');
@@ -135,14 +126,14 @@ export function WorkAndLearningSection({
       const nextStatus = act.status === 'completed' ? 'pending' : 'completed';
       const res = await api.patch<{
         success: boolean;
-        reward?: { creditsAwarded: number; currentStreak: number } | null;
+        streakUpdate?: { currentStreak: number } | null;
       }>(`/dashboard/learning-activities/${act._id}`, {
         status: nextStatus,
       });
 
-      if (res.data.reward && res.data.reward.creditsAwarded > 0) {
+      if (res.data.streakUpdate) {
         showToast(
-          `Completed! Earned +${res.data.reward.creditsAwarded} credits • ${res.data.reward.currentStreak}-day streak`
+          `Learning activity completed! ${res.data.streakUpdate.currentStreak}-day learning streak`
         );
       } else {
         showToast('Learning activity updated.');
@@ -177,10 +168,10 @@ export function WorkAndLearningSection({
           <div>
             <h3 className="text-base font-semibold text-uplift-navy flex items-center gap-2">
               <GraduationCap className="h-5 w-5 text-uplift-teal" />
-              <span>Continuous Learning & Skills</span>
+              <span>Continuous Learning &amp; Skills</span>
             </h3>
             <p className="text-xs text-uplift-muted mt-0.5">
-              Track skills in progress and earn credits by completing activities
+              Track skills being explored and build daily learning momentum
             </p>
           </div>
           <button
@@ -218,42 +209,26 @@ export function WorkAndLearningSection({
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <select
                 value={actType}
-                onChange={(e) => {
-                  const nextType = e.target.value as ActivityType;
-                  setActType(nextType);
-                  setActCredits(DEFAULT_CREDITS_BY_TYPE[nextType]);
-                }}
+                onChange={(e) => setActType(e.target.value as ActivityType)}
                 className="px-3 py-2 rounded-xl border border-uplift-border bg-white text-sm"
               >
-                <option value="reading">Learning Task (10 cr)</option>
-                <option value="course">Course Module (15 cr)</option>
-                <option value="practice">Hands-on Practice (15 cr)</option>
-                <option value="assessment">Assessment (20 cr)</option>
+                <option value="reading">Reading / Study</option>
+                <option value="course">Course Module</option>
+                <option value="practice">Hands-on Practice</option>
+                <option value="assessment">Skill Assessment</option>
               </select>
 
               <div className="flex items-center gap-2 bg-white border border-uplift-border rounded-xl px-3 py-2">
-                <span className="text-xs text-uplift-muted">Minutes:</span>
+                <span className="text-xs text-uplift-muted">Target Minutes:</span>
                 <input
                   type="number"
                   min={5}
                   max={600}
                   value={actMinutes}
                   onChange={(e) => setActMinutes(Number(e.target.value))}
-                  className="w-full text-sm focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-center gap-2 bg-white border border-uplift-border rounded-xl px-3 py-2">
-                <span className="text-xs text-uplift-muted">Credits:</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={500}
-                  value={actCredits}
-                  onChange={(e) => setActCredits(Number(e.target.value))}
                   className="w-full text-sm focus:outline-none"
                 />
               </div>
@@ -278,10 +253,10 @@ export function WorkAndLearningSection({
           </form>
         )}
 
-        {/* Skills Currently Being Learned */}
+        {/* Skills Currently Being Explored */}
         <div>
           <p className="text-xs font-semibold text-uplift-muted uppercase tracking-wide mb-3">
-            Skills Currently Being Learned
+            Skills Being Explored
           </p>
           {skills.length === 0 ? (
             <p className="text-xs text-uplift-muted py-4 text-center bg-slate-50 rounded-xl border border-dashed border-uplift-border">
@@ -369,9 +344,6 @@ export function WorkAndLearningSection({
                         </p>
                         <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-uplift-blue-soft text-uplift-navy">
                           {act.skillName}
-                        </span>
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                          +{act.creditsReward} cr
                         </span>
                       </div>
                       <p className="text-xs text-uplift-muted mt-1 flex items-center gap-2">

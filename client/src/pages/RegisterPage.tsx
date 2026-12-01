@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Briefcase, Building2, Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -11,10 +11,9 @@ export function RegisterPage() {
   const { showToast } = useToast();
   const navigate = useNavigate();
 
-  const [name, setName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
-  const [jobTitle, setJobTitle] = useState('');
-  const [department, setDepartment] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -25,16 +24,20 @@ export function RegisterPage() {
     e.preventDefault();
     setError('');
 
-    if (name.trim().length < 2) {
-      setError('Full name must be at least 2 characters.');
+    if (!firstName.trim()) {
+      setError('First name is required.');
       return;
     }
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+    if (!lastName.trim()) {
+      setError('Last name is required.');
+      return;
+    }
+    if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email.trim())) {
       setError('Please enter a valid email address.');
       return;
     }
-    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
-      setError('Password must be at least 8 characters and include both letters and numbers.');
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters.');
       return;
     }
     if (password !== confirmPassword) {
@@ -45,11 +48,10 @@ export function RegisterPage() {
     setSubmitting(true);
     try {
       await register({
-        name: name.trim(),
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
         email: email.trim(),
         password,
-        jobTitle: jobTitle.trim() || undefined,
-        department: department.trim() || undefined,
       });
       showToast('Account created! Welcome to UPLIFT.');
       navigate('/dashboard', { replace: true });
@@ -82,19 +84,24 @@ export function RegisterPage() {
         )}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          {/* First Name | Last Name */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-uplift-navy mb-1.5" htmlFor="reg-name">
-                Full Name *
+              <label
+                className="block text-sm font-medium text-uplift-navy mb-1.5"
+                htmlFor="reg-first-name"
+              >
+                First Name *
               </label>
               <div className="relative">
                 <User className="h-4 w-4 text-uplift-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
-                  id="reg-name"
+                  id="reg-first-name"
                   type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Jordan Taylor"
+                  autoComplete="given-name"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  placeholder="Jordan"
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-uplift-border text-sm focus:outline-none focus:ring-2 focus:ring-uplift-blue/30 focus:border-uplift-blue"
                   required
                 />
@@ -102,17 +109,21 @@ export function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-uplift-navy mb-1.5" htmlFor="reg-email">
-                Work Email *
+              <label
+                className="block text-sm font-medium text-uplift-navy mb-1.5"
+                htmlFor="reg-last-name"
+              >
+                Last Name *
               </label>
               <div className="relative">
-                <Mail className="h-4 w-4 text-uplift-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <User className="h-4 w-4 text-uplift-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
-                  id="reg-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="jordan@company.com"
+                  id="reg-last-name"
+                  type="text"
+                  autoComplete="family-name"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  placeholder="Taylor"
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-uplift-border text-sm focus:outline-none focus:ring-2 focus:ring-uplift-blue/30 focus:border-uplift-blue"
                   required
                 />
@@ -120,45 +131,36 @@ export function RegisterPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-uplift-navy mb-1.5" htmlFor="reg-title">
-                Job Title
-              </label>
-              <div className="relative">
-                <Briefcase className="h-4 w-4 text-uplift-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  id="reg-title"
-                  type="text"
-                  value={jobTitle}
-                  onChange={(e) => setJobTitle(e.target.value)}
-                  placeholder="Software Engineer"
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-uplift-border text-sm focus:outline-none focus:ring-2 focus:ring-uplift-blue/30 focus:border-uplift-blue"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-uplift-navy mb-1.5" htmlFor="reg-dept">
-                Department
-              </label>
-              <div className="relative">
-                <Building2 className="h-4 w-4 text-uplift-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  id="reg-dept"
-                  type="text"
-                  value={department}
-                  onChange={(e) => setDepartment(e.target.value)}
-                  placeholder="Product Engineering"
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-uplift-border text-sm focus:outline-none focus:ring-2 focus:ring-uplift-blue/30 focus:border-uplift-blue"
-                />
-              </div>
+          {/* Email Address */}
+          <div>
+            <label
+              className="block text-sm font-medium text-uplift-navy mb-1.5"
+              htmlFor="reg-email"
+            >
+              Email Address *
+            </label>
+            <div className="relative">
+              <Mail className="h-4 w-4 text-uplift-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                id="reg-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="jordan@company.com"
+                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-uplift-border text-sm focus:outline-none focus:ring-2 focus:ring-uplift-blue/30 focus:border-uplift-blue"
+                required
+              />
             </div>
           </div>
 
+          {/* Password | Confirm Password */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-uplift-navy mb-1.5" htmlFor="reg-pass">
+              <label
+                className="block text-sm font-medium text-uplift-navy mb-1.5"
+                htmlFor="reg-pass"
+              >
                 Password *
               </label>
               <div className="relative">
@@ -166,9 +168,10 @@ export function RegisterPage() {
                 <input
                   id="reg-pass"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Min 8 chars, letters & numbers"
+                  placeholder="At least 8 characters"
                   className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-uplift-border text-sm focus:outline-none focus:ring-2 focus:ring-uplift-blue/30 focus:border-uplift-blue"
                   required
                 />
@@ -184,7 +187,10 @@ export function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-uplift-navy mb-1.5" htmlFor="reg-confirm">
+              <label
+                className="block text-sm font-medium text-uplift-navy mb-1.5"
+                htmlFor="reg-confirm"
+              >
                 Confirm Password *
               </label>
               <div className="relative">
@@ -192,6 +198,7 @@ export function RegisterPage() {
                 <input
                   id="reg-confirm"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter password"

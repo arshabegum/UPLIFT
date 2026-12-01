@@ -1,4 +1,4 @@
-import { Award, Check, Flame, Medal, Sparkles, Trophy } from 'lucide-react';
+import { Check, Flame, Medal, Sparkles, Target, Trophy } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -10,21 +10,21 @@ import {
 } from 'recharts';
 import { DashboardOverview } from '../../types';
 
-interface StreakAndCreditsProps {
+interface StreakAndAchievementsProps {
   streak: DashboardOverview['streak'];
-  recentCredits: DashboardOverview['recentCredits'];
   achievements: DashboardOverview['achievements'];
   weeklyActivityChart: DashboardOverview['weeklyActivityChart'];
-  totalCredits: number;
+  summary: DashboardOverview['summary'];
 }
 
-export function StreakAndCreditsSection({
+export function StreakAndAchievementsSection({
   streak,
-  recentCredits,
   achievements,
   weeklyActivityChart,
-  totalCredits,
-}: StreakAndCreditsProps) {
+  summary,
+}: StreakAndAchievementsProps) {
+  const unlockedCount = achievements.filter((a) => a.unlocked).length;
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
       {/* Learning Streak & Weekly Chart (7 cols) */}
@@ -33,7 +33,7 @@ export function StreakAndCreditsSection({
           <div>
             <h3 className="text-base font-semibold text-uplift-navy flex items-center gap-2">
               <Flame className="h-5 w-5 text-amber-500" />
-              <span>Learning Streak & Weekly Activity</span>
+              <span>Learning Streak &amp; Weekly Activity</span>
             </h3>
             <p className="text-xs text-uplift-muted mt-0.5">
               Complete any learning activity daily to maintain your streak
@@ -82,10 +82,10 @@ export function StreakAndCreditsSection({
           ))}
         </div>
 
-        {/* Weekly Learning Minutes & Credits Recharts Visualization */}
+        {/* Weekly Learning Minutes & Activities Recharts Visualization */}
         <div>
           <p className="text-xs font-semibold text-uplift-muted uppercase tracking-wide mb-3">
-            Last 7 Days Learning Minutes & Credits
+            Last 7 Days Learning Minutes &amp; Activities Completed
           </p>
           <div className="h-52 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -102,24 +102,24 @@ export function StreakAndCreditsSection({
                   }}
                 />
                 <Bar dataKey="minutes" name="Minutes" fill="#0F1E36" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="credits" name="Credits" fill="#0D9488" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="activities" name="Activities" fill="#0D9488" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
       </div>
 
-      {/* Credits & Achievements (5 cols) */}
+      {/* Learning Achievements & Goals (5 cols) */}
       <div className="lg:col-span-5 bg-white rounded-2xl border border-uplift-border p-6 shadow-card flex flex-col justify-between space-y-5">
         <div>
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-base font-semibold text-uplift-navy flex items-center gap-2">
                 <Trophy className="h-5 w-5 text-uplift-teal" />
-                <span>Credits & Achievements</span>
+                <span>Learning Achievements</span>
               </h3>
               <p className="text-xs text-uplift-muted mt-0.5">
-                {totalCredits} total credits earned
+                {unlockedCount} of {achievements.length} milestones unlocked
               </p>
             </div>
           </div>
@@ -132,10 +132,10 @@ export function StreakAndCreditsSection({
                 className={`p-3 rounded-xl border transition ${
                   ach.unlocked
                     ? 'bg-uplift-teal-soft/70 border-uplift-teal/30'
-                    : 'bg-slate-50 border-uplift-border opacity-80'
+                    : 'bg-slate-50 border-uplift-border opacity-85'
                 }`}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-1">
                   <span className="text-xs font-semibold text-uplift-navy truncate">
                     {ach.title}
                   </span>
@@ -156,43 +156,51 @@ export function StreakAndCreditsSection({
                     style={{ width: `${ach.progressPercent}%` }}
                   />
                 </div>
+                <p className="mt-1 text-[10px] text-uplift-muted text-right">
+                  {Math.min(ach.current, ach.target)}/{ach.target}
+                </p>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Recent Credit Transactions */}
+        {/* Learning Goals Summary */}
         <div>
-          <p className="text-xs font-semibold text-uplift-muted uppercase tracking-wide mb-2.5">
-            Recent Credit Activity
+          <p className="text-xs font-semibold text-uplift-muted uppercase tracking-wide mb-2.5 flex items-center gap-1.5">
+            <Target className="h-3.5 w-3.5 text-uplift-blue" />
+            <span>Learning Goals</span>
           </p>
-          {recentCredits.length === 0 ? (
-            <p className="text-xs text-uplift-muted py-4 text-center bg-slate-50 rounded-xl border border-dashed border-uplift-border">
-              Complete a learning task or assessment to earn your first credits.
-            </p>
-          ) : (
-            <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
-              {recentCredits.slice(0, 5).map((tx) => (
+          <div className="space-y-2.5">
+            <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-uplift-border">
+              <div className="flex items-center justify-between text-xs font-medium text-uplift-navy">
+                <span>Daily Focus Goal</span>
+                <span className="font-semibold text-uplift-teal">
+                  {summary.minutesToday} / {summary.dailyTargetMinutes} min
+                </span>
+              </div>
+              <div className="mt-1.5 h-1.5 bg-white rounded-full overflow-hidden">
                 <div
-                  key={tx._id}
-                  className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-slate-50 border border-uplift-border"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Award className="h-4 w-4 text-uplift-teal shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium text-uplift-navy truncate">{tx.reason}</p>
-                      <p className="text-[10px] text-uplift-muted">
-                        {new Date(tx.awardedAt).toLocaleDateString()}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-xs font-bold text-uplift-teal shrink-0">
-                    +{tx.amount}
-                  </span>
-                </div>
-              ))}
+                  className="h-full bg-uplift-teal rounded-full transition-all duration-300"
+                  style={{ width: `${summary.dailyProgressPercent}%` }}
+                />
+              </div>
             </div>
-          )}
+
+            <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-uplift-border">
+              <div className="flex items-center justify-between text-xs font-medium text-uplift-navy">
+                <span>Monthly Completion Goal</span>
+                <span className="font-semibold text-uplift-blue">
+                  {summary.completedThisMonthCount} / {summary.monthlyGoalActivities} activities
+                </span>
+              </div>
+              <div className="mt-1.5 h-1.5 bg-white rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-uplift-blue rounded-full transition-all duration-300"
+                  style={{ width: `${summary.monthlyProgressPercent}%` }}
+                />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

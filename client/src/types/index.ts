@@ -1,5 +1,7 @@
 export interface Employee {
   id: string;
+  firstName?: string;
+  lastName?: string;
   name: string;
   email: string;
   jobTitle: string;
@@ -33,7 +35,6 @@ export interface LearningActivity {
   activityType: ActivityType;
   targetMinutes: number;
   completedMinutes: number;
-  creditsReward: number;
   status: 'pending' | 'in_progress' | 'completed';
   completedAt?: string | null;
   createdAt: string;
@@ -48,14 +49,6 @@ export interface LearningProgressSkill {
   totalActivities: number;
   dailyTargetMinutes: number;
   lastActivityDate?: string | null;
-}
-
-export interface CreditTransaction {
-  _id: string;
-  amount: number;
-  reason: string;
-  category: 'learning_task' | 'assessment' | 'streak_bonus' | 'milestone';
-  awardedAt: string;
 }
 
 export interface WeeklyCalendarDay {
@@ -103,10 +96,10 @@ export interface DashboardOverview {
     totalLearningActivities: number;
     completedCount: number;
     pendingCount: number;
-    totalCredits: number;
     currentStreak: number;
     longestStreak: number;
     skillsInProgress: number;
+    skillsMastered: number;
     totalSkills: number;
     dailyProgressPercent: number;
     minutesToday: number;
@@ -114,6 +107,7 @@ export interface DashboardOverview {
     overallProgressPercent: number;
     monthlyProgressPercent: number;
     completedThisMonthCount: number;
+    monthlyGoalActivities: number;
   };
   streak: {
     currentStreak: number;
@@ -122,13 +116,11 @@ export interface DashboardOverview {
     weeklyCalendar: WeeklyCalendarDay[];
   };
   skills: LearningProgressSkill[];
-  recentCredits: CreditTransaction[];
   achievements: Achievement[];
   weeklyActivityChart: Array<{
     date: string;
     day: string;
     minutes: number;
-    credits: number;
     activities: number;
   }>;
 }

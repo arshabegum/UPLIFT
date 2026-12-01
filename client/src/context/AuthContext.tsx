@@ -9,11 +9,10 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (payload: {
-    name: string;
+    firstName: string;
+    lastName: string;
     email: string;
     password: string;
-    jobTitle?: string;
-    department?: string;
   }) => Promise<void>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
@@ -69,11 +68,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const register = async (payload: {
-    name: string;
+    firstName: string;
+    lastName: string;
     email: string;
     password: string;
-    jobTitle?: string;
-    department?: string;
   }) => {
     const res = await api.post<{
       success: boolean;

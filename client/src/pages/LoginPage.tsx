@@ -63,7 +63,7 @@ export function LoginPage() {
           <div className="flex items-start gap-3 bg-white/5 border border-white/10 rounded-xl p-4">
             <TrendingUp className="h-5 w-5 text-uplift-teal-light shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-semibold">Credits, Streaks & Skills</p>
+              <p className="text-sm font-semibold">Progress, Streaks &amp; Skills</p>
               <p className="text-xs text-slate-300 mt-0.5">
                 Turn daily learning into measurable progress and unlocked achievements.
               </p>
@@ -111,7 +111,7 @@ export function LoginPage() {
           <form onSubmit={handleSubmit} className="mt-6 space-y-5">
             <div>
               <label className="block text-sm font-medium text-uplift-navy mb-1.5" htmlFor="login-email">
-                Work Email
+                Email
               </label>
               <div className="relative">
                 <Mail className="h-4 w-4 text-uplift-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -121,7 +121,7 @@ export function LoginPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="alex@company.com"
+                  placeholder="Enter your email"
                   className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-uplift-border text-sm focus:outline-none focus:ring-2 focus:ring-uplift-blue/30 focus:border-uplift-blue transition"
                   required
                 />

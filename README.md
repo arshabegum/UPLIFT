@@ -1,6 +1,6 @@
 # UPLIFT – AI-Powered Employee Growth and Personal Companion Platform
 
-UPLIFT is a full-stack SaaS web application built for employees to manage daily productivity, continuous skill development, learning credits and streaks, personal memories, technical notes, and AI-assisted guidance in one unified platform.
+UPLIFT is a full-stack SaaS web application built for employees to manage daily productivity, continuous skill development, learning progress and streaks, personal memories, technical notes, and AI-assisted guidance in one unified platform.
 
 ---
 
@@ -8,8 +8,8 @@ UPLIFT is a full-stack SaaS web application built for employees to manage daily 
 
 1. **Employee Dashboard (`/dashboard`)**
    - **Work & Learning Progress**: Manage assigned work tasks, track learning activities, and visualize skill proficiency bars.
-   - **Learning Credits & Achievements**: Configurable credits awarded automatically upon completing learning activities and assessments (`CreditTransaction` ledger + unlocked achievement badges).
-   - **Learning Streak & Weekly Analytics**: Consecutive-day streak tracking, missed-day resets, 7-day activity calendar, and Recharts bar chart of learning minutes and credits.
+   - **Learning Goals & Achievements**: Track daily/monthly learning goals and unlock milestone achievement badges as activities, skills, and streaks grow.
+   - **Learning Streak & Weekly Analytics**: Consecutive-day streak tracking, missed-day resets, 7-day activity calendar, and Recharts bar chart of learning minutes and activities completed.
    - **Daily Motivation**: One motivational quote per employee per calendar day, persisted in MongoDB across page refreshes.
    - **Daily To-Do List**: Date-organized task CRUD with priorities, completion summaries, and instant toggles.
 
@@ -67,7 +67,7 @@ UPLIFT/
 │       ├── config/          # env, database, learningConfig
 │       ├── controllers/     # auth, dashboard, diary, notes, companion
 │       ├── middleware/      # requireAuth, uploadMiddleware, errorHandler
-│       ├── models/          # 14 Mongoose schemas
+│       ├── models/          # 13 Mongoose schemas
 │       ├── routes/          # Express route modules
 │       ├── scripts/         # Optional seed script
 │       ├── services/        # learning, motivation, imageStorage, email, ai
@@ -102,7 +102,6 @@ Copy `.env.example` to `.env` (at the repository root or `server/.env`) and conf
 | `CLOUDINARY_API_KEY` | Optional | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | Optional | Cloudinary API secret |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | Optional | SMTP credentials for sending password reset emails |
-| `CREDITS_LEARNING_TASK` / `CREDITS_ASSESSMENT` / `CREDITS_COURSE` / `CREDITS_PRACTICE` | Optional | Configurable default learning credit rewards |
 
 ---
 

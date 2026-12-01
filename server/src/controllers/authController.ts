@@ -28,6 +28,8 @@ function signAuthToken(employeeId: string, email: string): string {
 
 function formatEmployeeProfile(emp: {
   _id: unknown;
+  firstName?: string;
+  lastName?: string;
   name: string;
   email: string;
   jobTitle: string;
@@ -36,9 +38,16 @@ function formatEmployeeProfile(emp: {
   avatarUrl: string;
   createdAt: Date;
 }) {
+  const nameParts = (emp.name || '').trim().split(/\s+/).filter(Boolean);
+  const firstName = emp.firstName || nameParts[0] || '';
+  const lastName = emp.lastName || nameParts.slice(1).join(' ') || '';
+  const fullName = emp.name || `${firstName} ${lastName}`.trim();
+
   return {
     id: String(emp._id),
-    name: emp.name,
+    firstName,
+    lastName,
+    name: fullName,
     email: emp.email,
     jobTitle: emp.jobTitle,
     department: emp.department,
@@ -58,12 +67,13 @@ export async function register(req: Request, res: Response, next: NextFunction):
     }
 
     const passwordHash = await bcrypt.hash(parsed.password, BCRYPT_ROUNDS);
+    const fullName = `${parsed.firstName} ${parsed.lastName}`.trim();
     const employee = await Employee.create({
-      name: parsed.name,
+      firstName: parsed.firstName,
+      lastName: parsed.lastName,
+      name: fullName,
       email: parsed.email,
       passwordHash,
-      jobTitle: parsed.jobTitle || 'Software Engineer',
-      department: parsed.department || 'Engineering',
     });
 
     await Promise.all([
@@ -209,9 +219,16 @@ export async function updateProfile(
 ): Promise<void> {
   try {
     const parsed = updateProfileSchema.parse(req.body);
+    const updates: Record<string, unknown> = { ...parsed };
+    if (parsed.name) {
+      const parts = parsed.name.trim().split(/\s+/).filter(Boolean);
+      updates.firstName = parts[0] || '';
+      updates.lastName = parts.slice(1).join(' ') || '';
+    }
+
     const employee = await Employee.findByIdAndUpdate(
       req.employeeId,
-      { $set: parsed },
+      { $set: updates },
       { new: true, runValidators: true }
     );
 

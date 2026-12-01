@@ -27,24 +27,36 @@ describe('UPLIFT Full-Stack API Integration Tests', () => {
   let employeeAId = '';
   let tokenB = '';
 
-  it('registers employee A, rejects duplicate email, logs in, and supports password recovery', async () => {
+  it('registers employee A with firstName/lastName, validates inputs, rejects duplicate email, logs in, and supports password recovery', async () => {
+    // Reject missing lastName or short password
+    const invalidReg = await request(app).post('/api/auth/register').send({
+      firstName: 'Alice',
+      lastName: '',
+      email: 'alice@uplift.test',
+      password: 'short',
+    });
+    expect(invalidReg.status).toBe(400);
+
     const res = await request(app).post('/api/auth/register').send({
-      name: 'Alice Vance',
+      firstName: 'Alice',
+      lastName: 'Vance',
       email: 'alice@uplift.test',
       password: 'Password123',
-      jobTitle: 'Backend Engineer',
-      department: 'Core Platform',
     });
 
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
     expect(res.body.data.token).toBeTruthy();
+    expect(res.body.data.employee.firstName).toBe('Alice');
+    expect(res.body.data.employee.lastName).toBe('Vance');
+    expect(res.body.data.employee.name).toBe('Alice Vance');
     tokenA = res.body.data.token;
     employeeAId = res.body.data.employee.id;
 
     // Duplicate email rejected
     const dup = await request(app).post('/api/auth/register').send({
-      name: 'Alice Clone',
+      firstName: 'Alice',
+      lastName: 'Clone',
       email: 'alice@uplift.test',
       password: 'Password123',
     });
@@ -52,7 +64,8 @@ describe('UPLIFT Full-Stack API Integration Tests', () => {
 
     // Register employee B for data isolation tests
     const resB = await request(app).post('/api/auth/register').send({
-      name: 'Bob Ross',
+      firstName: 'Bob',
+      lastName: 'Ross',
       email: 'bob@uplift.test',
       password: 'Password123',
     });
@@ -97,12 +110,12 @@ describe('UPLIFT Full-Stack API Integration Tests', () => {
     expect(prof.body.data.bio).toBe('Distributed systems enthusiast');
   });
 
-  it('tracks learning progress, awards configurable credits, updates streaks, and maintains daily motivation', async () => {
+  it('tracks learning progress, updates streaks and achievements, and maintains daily motivation', async () => {
     // Unauthenticated access blocked
     const unauth = await request(app).get('/api/dashboard/overview');
     expect(unauth.status).toBe(401);
 
-    // Create learning activity (assessment -> 20 credits default)
+    // Create learning activity
     const createAct = await request(app)
       .post('/api/dashboard/learning-activities')
       .set('Authorization', `Bearer ${tokenA}`)
@@ -113,16 +126,15 @@ describe('UPLIFT Full-Stack API Integration Tests', () => {
         targetMinutes: 30,
       });
     expect(createAct.status).toBe(201);
-    expect(createAct.body.data.creditsReward).toBe(20);
+    expect(createAct.body.data.skillName).toBe('TypeScript');
 
-    // Complete learning activity -> awards 20 credits & starts 1-day streak
+    // Complete learning activity -> updates skill progress & starts 1-day streak
     const completeAct = await request(app)
       .patch(`/api/dashboard/learning-activities/${createAct.body.data._id}`)
       .set('Authorization', `Bearer ${tokenA}`)
       .send({ status: 'completed' });
     expect(completeAct.status).toBe(200);
-    expect(completeAct.body.reward.creditsAwarded).toBe(20);
-    expect(completeAct.body.reward.currentStreak).toBe(1);
+    expect(completeAct.body.streakUpdate.currentStreak).toBe(1);
 
     // Create & CRUD To-Do and Work Task
     const todoRes = await request(app)
@@ -146,8 +158,9 @@ describe('UPLIFT Full-Stack API Integration Tests', () => {
       .set('Authorization', `Bearer ${tokenA}`);
 
     expect(overview1.status).toBe(200);
-    expect(overview1.body.data.summary.totalCredits).toBe(20);
+    expect(overview1.body.data.summary.completedCount).toBe(1);
     expect(overview1.body.data.summary.currentStreak).toBe(1);
+    expect(overview1.body.data.achievements.some((a: { id: string; unlocked: boolean }) => a.id === 'first_step' && a.unlocked)).toBe(true);
     expect(overview1.body.data.motivation.quote).toBe(overview2.body.data.motivation.quote);
 
     // Missed-day streak reset check
@@ -168,7 +181,6 @@ describe('UPLIFT Full-Stack API Integration Tests', () => {
       skillName: 'Node.js',
       activityType: 'reading',
       status: 'completed',
-      creditsReward: 10,
       completedAt: yesterday,
     });
     await recordLearningCompletion(new mongoose.Types.ObjectId(employeeAId), yestAct, yesterday);
@@ -178,7 +190,6 @@ describe('UPLIFT Full-Stack API Integration Tests', () => {
       skillName: 'Node.js',
       activityType: 'practice',
       status: 'completed',
-      creditsReward: 15,
       completedAt: new Date(),
     });
     const todayResult = await recordLearningCompletion(

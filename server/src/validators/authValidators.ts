@@ -1,16 +1,13 @@
 import { z } from 'zod';
 
 export const registerSchema = z.object({
-  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
+  firstName: z.string().trim().min(1, 'First name is required').max(50),
+  lastName: z.string().trim().min(1, 'Last name is required').max(50),
   email: z.string().trim().email('Please enter a valid email address').toLowerCase(),
   password: z
     .string()
     .min(8, 'Password must be at least 8 characters')
-    .max(100)
-    .regex(/[A-Za-z]/, 'Password must contain at least one letter')
-    .regex(/[0-9]/, 'Password must contain at least one number'),
-  jobTitle: z.string().trim().min(2).max(100).optional(),
-  department: z.string().trim().min(2).max(100).optional(),
+    .max(100),
 });
 
 export const loginSchema = z.object({

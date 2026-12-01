@@ -5,7 +5,7 @@ import { api, getApiErrorMessage } from '../../services/api';
 import { DashboardOverview } from '../../types';
 import { MotivationBanner } from './MotivationBanner';
 import { StatsSummaryCards } from './StatsSummaryCards';
-import { StreakAndCreditsSection } from './StreakAndCreditsSection';
+import { StreakAndAchievementsSection } from './StreakAndAchievementsSection';
 import { TodoListWidget } from './TodoListWidget';
 import { WorkAndLearningSection } from './WorkAndLearningSection';
 
@@ -61,12 +61,11 @@ export function DashboardPage() {
 
       <StatsSummaryCards summary={data.summary} />
 
-      <StreakAndCreditsSection
+      <StreakAndAchievementsSection
         streak={data.streak}
-        recentCredits={data.recentCredits}
         achievements={data.achievements}
         weeklyActivityChart={data.weeklyActivityChart}
-        totalCredits={data.summary.totalCredits}
+        summary={data.summary}
       />
 
       <WorkAndLearningSection

@@ -19,6 +19,8 @@ async function runSeed() {
   if (!employee) {
     const passwordHash = await bcrypt.hash('Uplift@2026', 12);
     employee = await Employee.create({
+      firstName: 'Alex',
+      lastName: 'Mercer',
       name: 'Alex Mercer',
       email: demoEmail,
       passwordHash,
@@ -84,7 +86,6 @@ async function runSeed() {
     activityType: 'course',
     targetMinutes: 45,
     completedMinutes: 45,
-    creditsReward: 15,
     status: 'completed',
     completedAt: new Date(Date.now() - 86400000),
   });
@@ -99,7 +100,6 @@ async function runSeed() {
     activityType: 'assessment',
     targetMinutes: 30,
     completedMinutes: 30,
-    creditsReward: 20,
     status: 'completed',
     completedAt: new Date(),
   });
@@ -114,7 +114,6 @@ async function runSeed() {
     activityType: 'reading',
     targetMinutes: 25,
     completedMinutes: 10,
-    creditsReward: 10,
     status: 'in_progress',
   });
   await recalculateSkillProgress(employee._id, pendingAct.skillName);

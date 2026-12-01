@@ -24,8 +24,4 @@ export const env = {
   SMTP_USER: process.env.SMTP_USER || '',
   SMTP_PASS: process.env.SMTP_PASS || '',
   SMTP_FROM: process.env.SMTP_FROM || 'UPLIFT Support <no-reply@uplift.local>',
-  CREDITS_LEARNING_TASK: Number(process.env.CREDITS_LEARNING_TASK || 10),
-  CREDITS_ASSESSMENT: Number(process.env.CREDITS_ASSESSMENT || 20),
-  CREDITS_COURSE: Number(process.env.CREDITS_COURSE || 15),
-  CREDITS_PRACTICE: Number(process.env.CREDITS_PRACTICE || 15),
 };

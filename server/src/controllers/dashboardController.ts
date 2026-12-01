@@ -1,5 +1,5 @@
 import { NextFunction, Response } from 'express';
-import { getDefaultCreditsForType, ActivityType } from '../config/learningConfig';
+import { ActivityType } from '../config/learningConfig';
 import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { AssignedWorkTask } from '../models/AssignedWorkTask';
 import { LearningActivity } from '../models/LearningActivity';
@@ -167,7 +167,6 @@ export async function createLearningActivity(
     const activityType = (parsed.activityType || 'reading') as ActivityType;
     const status = parsed.status || 'pending';
     const targetMinutes = parsed.targetMinutes ?? 30;
-    const creditsReward = parsed.creditsReward ?? getDefaultCreditsForType(activityType);
 
     const activity = await LearningActivity.create({
       employeeId: req.employeeId!,
@@ -179,7 +178,6 @@ export async function createLearningActivity(
       targetMinutes,
       completedMinutes:
         status === 'completed' ? targetMinutes : parsed.completedMinutes ?? 0,
-      creditsReward,
       status,
       completedAt: status === 'completed' ? new Date() : null,
     });
@@ -221,7 +219,6 @@ export async function updateLearningActivity(
     if (parsed.activityType !== undefined) activity.activityType = parsed.activityType;
     if (parsed.targetMinutes !== undefined) activity.targetMinutes = parsed.targetMinutes;
     if (parsed.completedMinutes !== undefined) activity.completedMinutes = parsed.completedMinutes;
-    if (parsed.creditsReward !== undefined) activity.creditsReward = parsed.creditsReward;
     if (parsed.status !== undefined) {
       activity.status = parsed.status;
       if (parsed.status === 'completed') {
@@ -234,9 +231,9 @@ export async function updateLearningActivity(
 
     await activity.save();
 
-    let rewardResult = null;
+    let streakUpdate = null;
     if (!wasCompleted && activity.status === 'completed') {
-      rewardResult = await recordLearningCompletion(req.employeeId!, activity);
+      streakUpdate = await recordLearningCompletion(req.employeeId!, activity);
     } else {
       await recalculateSkillProgress(req.employeeId!, activity.skillName);
       if (prevSkill !== activity.skillName) {
@@ -247,7 +244,7 @@ export async function updateLearningActivity(
     res.json({
       success: true,
       data: activity,
-      reward: rewardResult,
+      streakUpdate,
     });
   } catch (err) {
     next(err);
