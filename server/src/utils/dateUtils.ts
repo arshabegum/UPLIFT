@@ -5,6 +5,10 @@ export function getLocalDateKey(date: Date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
+export function getMonthKey(date: Date = new Date()): string {
+  return getLocalDateKey(date).slice(0, 7);
+}
+
 export function getOffsetDateKey(daysOffset: number, fromDate: Date = new Date()): string {
   const target = new Date(fromDate);
   target.setDate(target.getDate() + daysOffset);

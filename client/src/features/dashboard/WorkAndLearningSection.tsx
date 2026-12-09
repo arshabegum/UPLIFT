@@ -11,6 +11,7 @@ import {
 import { useToast } from '../../context/ToastContext';
 import { api, getApiErrorMessage } from '../../services/api';
 import {
+  AchievementBadge,
   ActivityType,
   AssignedWorkTask,
   LearningActivity,
@@ -46,6 +47,8 @@ export function WorkAndLearningSection({
   const [actSkill, setActSkill] = useState('');
   const [actType, setActType] = useState<ActivityType>('reading');
   const [actMinutes, setActMinutes] = useState(30);
+  const [actPassingScore, setActPassingScore] = useState(70);
+  const [assessmentScores, setAssessmentScores] = useState<Record<string, number>>({});
   const [savingAct, setSavingAct] = useState(false);
   const [learningFilter, setLearningFilter] = useState<'all' | 'pending' | 'completed'>('all');
 
@@ -108,6 +111,7 @@ export function WorkAndLearningSection({
         skillName: actSkill.trim(),
         activityType: actType,
         targetMinutes: actMinutes,
+        ...(actType === 'assessment' ? { passingScore: actPassingScore } : {}),
       });
       setActTitle('');
       setActSkill('');
@@ -123,17 +127,40 @@ export function WorkAndLearningSection({
 
   const handleCompleteActivity = async (act: LearningActivity) => {
     try {
-      const nextStatus = act.status === 'completed' ? 'pending' : 'completed';
+      const isAssessment = act.activityType === 'assessment';
+      const isCurrentlyPassed =
+        act.status === 'completed' && (!isAssessment || act.passed !== false);
+
+      const nextStatus = isCurrentlyPassed ? 'pending' : 'completed';
+      const submittedScore =
+        isAssessment && nextStatus === 'completed'
+          ? assessmentScores[act._id] ?? 85
+          : undefined;
+
       const res = await api.patch<{
         success: boolean;
+        data: LearningActivity;
         streakUpdate?: { currentStreak: number } | null;
+        newlyUnlockedBadges?: AchievementBadge[];
       }>(`/dashboard/learning-activities/${act._id}`, {
         status: nextStatus,
+        ...(submittedScore !== undefined ? { score: submittedScore } : {}),
       });
 
-      if (res.data.streakUpdate) {
+      const unlocked = res.data.newlyUnlockedBadges || [];
+      if (unlocked.length > 0) {
+        const names = unlocked.map((b) => b.name).join(', ');
         showToast(
-          `Learning activity completed! ${res.data.streakUpdate.currentStreak}-day learning streak`
+          `Congratulations! You have unlocked a new achievement badge: ${names}.`
+        );
+      } else if (isAssessment && res.data.data.status === 'completed' && res.data.data.passed === false) {
+        showToast(
+          `Assessment score ${res.data.data.score}% is below passing (${res.data.data.passingScore ?? 70}%). Try again to pass.`,
+          'error'
+        );
+      } else if (res.data.streakUpdate) {
+        showToast(
+          `Completed! ${res.data.streakUpdate.currentStreak}-day learning streak`
         );
       } else {
         showToast('Learning activity updated.');
@@ -209,7 +236,7 @@ export function WorkAndLearningSection({
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <select
                 value={actType}
                 onChange={(e) => setActType(e.target.value as ActivityType)}
@@ -232,6 +259,20 @@ export function WorkAndLearningSection({
                   className="w-full text-sm focus:outline-none"
                 />
               </div>
+
+              {actType === 'assessment' && (
+                <div className="flex items-center gap-2 bg-white border border-uplift-border rounded-xl px-3 py-2">
+                  <span className="text-xs text-uplift-muted whitespace-nowrap">Pass %:</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={actPassingScore}
+                    onChange={(e) => setActPassingScore(Number(e.target.value))}
+                    className="w-full text-sm focus:outline-none"
+                  />
+                </div>
+              )}
             </div>
 
             <div className="flex justify-end gap-2">
@@ -323,13 +364,18 @@ export function WorkAndLearningSection({
           ) : (
             <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
               {filteredActivities.map((act) => {
-                const isDone = act.status === 'completed';
+                const isAssessment = act.activityType === 'assessment';
+                const isFailedAssessment = isAssessment && act.status === 'completed' && act.passed === false;
+                const isDone = act.status === 'completed' && !isFailedAssessment;
+                const scoreDraft = assessmentScores[act._id] ?? act.score ?? 85;
                 return (
                   <div
                     key={act._id}
-                    className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border transition ${
+                    className={`flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border transition ${
                       isDone
                         ? 'bg-uplift-teal-soft/35 border-uplift-teal/25'
+                        : isFailedAssessment
+                        ? 'bg-red-50/50 border-red-200'
                         : 'bg-white border-uplift-border hover:border-uplift-blue/40'
                     }`}
                   >
@@ -345,6 +391,17 @@ export function WorkAndLearningSection({
                         <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-uplift-blue-soft text-uplift-navy">
                           {act.skillName}
                         </span>
+                        {isAssessment && act.status === 'completed' && act.score !== null && act.score !== undefined && (
+                          <span
+                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                              act.passed === false
+                                ? 'bg-red-100 text-red-700'
+                                : 'bg-emerald-100 text-emerald-700'
+                            }`}
+                          >
+                            {act.passed === false ? 'Failed' : 'Passed'} ({act.score}%)
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-uplift-muted mt-1 flex items-center gap-2">
                         <span className="capitalize">{act.activityType}</span>
@@ -352,21 +409,51 @@ export function WorkAndLearningSection({
                         <span className="inline-flex items-center gap-1">
                           <Clock className="h-3 w-3" /> {act.targetMinutes} min
                         </span>
+                        {isAssessment && (
+                          <>
+                            <span>•</span>
+                            <span>Pass: {act.passingScore ?? 70}%</span>
+                          </>
+                        )}
                       </p>
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
+                      {isAssessment && !isDone && (
+                        <div className="flex items-center gap-1 bg-slate-50 border border-uplift-border rounded-lg px-2 py-1">
+                          <span className="text-[10px] text-uplift-muted">Score</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={scoreDraft}
+                            onChange={(e) =>
+                              setAssessmentScores((prev) => ({
+                                ...prev,
+                                [act._id]: Number(e.target.value),
+                              }))
+                            }
+                            className="w-11 text-xs font-semibold text-uplift-navy bg-transparent focus:outline-none text-right"
+                            aria-label="Assessment score percentage"
+                          />
+                          <span className="text-[10px] text-uplift-muted">%</span>
+                        </div>
+                      )}
                       <button
                         type="button"
                         onClick={() => handleCompleteActivity(act)}
                         className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                           isDone
                             ? 'bg-uplift-teal text-white'
+                            : isFailedAssessment
+                            ? 'bg-amber-100 text-amber-900 hover:bg-uplift-teal hover:text-white'
                             : 'bg-slate-100 text-uplift-navy hover:bg-uplift-teal hover:text-white'
                         }`}
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        <span>{isDone ? 'Completed' : 'Complete'}</span>
+                        <span>
+                          {isDone ? 'Completed' : isAssessment ? (isFailedAssessment ? 'Retry' : 'Submit') : 'Complete'}
+                        </span>
                       </button>
                       <button
                         type="button"

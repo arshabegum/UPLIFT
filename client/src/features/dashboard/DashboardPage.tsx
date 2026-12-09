@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Sparkles } from 'lucide-react';
 import { LoadingSpinner } from '../../components/LoadingSpinner';
 import { useAuth } from '../../context/AuthContext';
 import { api, getApiErrorMessage } from '../../services/api';
@@ -52,6 +54,8 @@ export function DashboardPage() {
     );
   }
 
+  const unclaimedCount = data.badgeSummary?.stats?.totalUnclaimed || 0;
+
   return (
     <div className="space-y-6">
       <MotivationBanner
@@ -59,13 +63,40 @@ export function DashboardPage() {
         motivation={data.motivation}
       />
 
+      {unclaimedCount > 0 && (
+        <div className="bg-amber-50 border border-amber-300 rounded-2xl px-5 py-4 shadow-card flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-uplift-navy">
+                Congratulations! You have {unclaimedCount} unlocked achievement badge
+                {unclaimedCount === 1 ? '' : 's'} waiting to be claimed.
+              </p>
+              <p className="text-xs text-amber-900/80 mt-0.5">
+                Claim your badge{unclaimedCount === 1 ? '' : 's'} below or visit your Achievement Badges collection.
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/badges"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-uplift-navy text-white text-xs font-semibold hover:bg-uplift-navy-light transition shrink-0"
+          >
+            <span>View &amp; Claim Badges</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      )}
+
       <StatsSummaryCards summary={data.summary} />
 
       <StreakAndAchievementsSection
         streak={data.streak}
-        achievements={data.achievements}
+        badgeSummary={data.badgeSummary}
         weeklyActivityChart={data.weeklyActivityChart}
         summary={data.summary}
+        onChanged={fetchOverview}
       />
 
       <WorkAndLearningSection

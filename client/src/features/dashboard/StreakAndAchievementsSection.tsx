@@ -1,4 +1,6 @@
-import { Check, Flame, Medal, Sparkles, Target, Trophy } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Check, Flame, Sparkles, Target, Trophy } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -8,22 +10,55 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { DashboardOverview } from '../../types';
+import { useToast } from '../../context/ToastContext';
+import { api, getApiErrorMessage } from '../../services/api';
+import { AchievementBadge, DashboardOverview } from '../../types';
+import { BadgeEmblem } from '../badges/BadgeIcon';
 
 interface StreakAndAchievementsProps {
   streak: DashboardOverview['streak'];
-  achievements: DashboardOverview['achievements'];
+  badgeSummary: DashboardOverview['badgeSummary'];
   weeklyActivityChart: DashboardOverview['weeklyActivityChart'];
   summary: DashboardOverview['summary'];
+  onChanged: () => void;
 }
 
 export function StreakAndAchievementsSection({
   streak,
-  achievements,
+  badgeSummary,
   weeklyActivityChart,
   summary,
+  onChanged,
 }: StreakAndAchievementsProps) {
-  const unlockedCount = achievements.filter((a) => a.unlocked).length;
+  const { showToast } = useToast();
+  const [claimingId, setClaimingId] = useState<string | null>(null);
+
+  const stats = badgeSummary?.stats || {
+    totalAvailable: 12,
+    totalEarned: 0,
+    totalClaimed: 0,
+    totalUnclaimed: 0,
+    totalLocked: 12,
+    currentMonthKey: '',
+  };
+  const unclaimedBadges = badgeSummary?.unclaimedBadges || [];
+  const recentClaimed = badgeSummary?.recentClaimed || [];
+
+  const handleQuickClaim = async (badge: AchievementBadge) => {
+    setClaimingId(badge.recordId);
+    try {
+      const res = await api.post<{ success: boolean; message: string }>(
+        `/badges/${badge.recordId}/claim`,
+        { achievementPeriod: badge.achievementPeriod }
+      );
+      showToast(res.data.message || `Claimed "${badge.name}" badge!`);
+      onChanged();
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'Could not claim badge.'), 'error');
+    } finally {
+      setClaimingId(null);
+    }
+  };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -36,7 +71,7 @@ export function StreakAndAchievementsSection({
               <span>Learning Streak &amp; Weekly Activity</span>
             </h3>
             <p className="text-xs text-uplift-muted mt-0.5">
-              Complete any learning activity daily to maintain your streak
+              Complete any valid learning activity daily to maintain your streak
             </p>
           </div>
 
@@ -109,58 +144,118 @@ export function StreakAndAchievementsSection({
         </div>
       </div>
 
-      {/* Learning Achievements & Goals (5 cols) */}
+      {/* Achievement Summary, Unclaimed & Recent Badges + Learning Goals (5 cols) */}
       <div className="lg:col-span-5 bg-white rounded-2xl border border-uplift-border p-6 shadow-card flex flex-col justify-between space-y-5">
-        <div>
-          <div className="flex items-center justify-between mb-4">
+        <div className="space-y-4">
+          <div className="flex items-start justify-between gap-2">
             <div>
               <h3 className="text-base font-semibold text-uplift-navy flex items-center gap-2">
                 <Trophy className="h-5 w-5 text-uplift-teal" />
-                <span>Learning Achievements</span>
+                <span>Achievement Summary</span>
               </h3>
               <p className="text-xs text-uplift-muted mt-0.5">
-                {unlockedCount} of {achievements.length} milestones unlocked
+                {stats.totalEarned} earned • {stats.totalUnclaimed} unclaimed • {stats.totalClaimed} claimed
               </p>
             </div>
+            <Link
+              to="/badges"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-uplift-teal hover:underline shrink-0"
+            >
+              <span>All Badges</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
 
-          {/* Achievements Grid */}
-          <div className="grid grid-cols-2 gap-2.5">
-            {achievements.map((ach) => (
-              <div
-                key={ach.id}
-                className={`p-3 rounded-xl border transition ${
-                  ach.unlocked
-                    ? 'bg-uplift-teal-soft/70 border-uplift-teal/30'
-                    : 'bg-slate-50 border-uplift-border opacity-85'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs font-semibold text-uplift-navy truncate">
-                    {ach.title}
-                  </span>
-                  {ach.unlocked ? (
-                    <Medal className="h-4 w-4 text-uplift-teal shrink-0" />
-                  ) : (
-                    <Sparkles className="h-3.5 w-3.5 text-uplift-muted shrink-0" />
-                  )}
-                </div>
-                <p className="text-[11px] text-uplift-muted mt-1 line-clamp-1">
-                  {ach.description}
-                </p>
-                <div className="mt-2 h-1.5 bg-white rounded-full overflow-hidden">
+          {/* Unclaimed Badges Ready to Claim */}
+          {unclaimedBadges.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-[11px] font-semibold text-amber-800 uppercase tracking-wide flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5 text-amber-600" />
+                <span>Unlocked &amp; Ready to Claim</span>
+              </p>
+              <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                {unclaimedBadges.slice(0, 3).map((badge) => (
                   <div
-                    className={`h-full rounded-full ${
-                      ach.unlocked ? 'bg-uplift-teal' : 'bg-uplift-blue/60'
-                    }`}
-                    style={{ width: `${ach.progressPercent}%` }}
-                  />
-                </div>
-                <p className="mt-1 text-[10px] text-uplift-muted text-right">
-                  {Math.min(ach.current, ach.target)}/{ach.target}
+                    key={`${badge.recordId}-${badge.achievementPeriod}`}
+                    className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-amber-50/70 border border-amber-300"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <BadgeEmblem
+                        icon={badge.icon}
+                        category={badge.category}
+                        status={badge.status}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-uplift-navy truncate">{badge.name}</p>
+                        <p className="text-[11px] text-amber-900/80 truncate">{badge.description}</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={claimingId === badge.recordId}
+                      onClick={() => handleQuickClaim(badge)}
+                      className="px-3 py-1.5 rounded-lg bg-uplift-teal text-white text-[11px] font-semibold hover:bg-uplift-teal/90 disabled:opacity-60 shrink-0"
+                    >
+                      {claimingId === badge.recordId ? 'Claiming...' : 'Claim Badge'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Recent Claimed Badges */}
+          <div>
+            <p className="text-xs font-semibold text-uplift-muted uppercase tracking-wide mb-2">
+              Recent Claimed Badges
+            </p>
+            {recentClaimed.length === 0 ? (
+              <div className="p-4 rounded-xl bg-slate-50 border border-dashed border-uplift-border text-center">
+                <p className="text-xs font-medium text-uplift-navy">No claimed badges yet</p>
+                <p className="text-[11px] text-uplift-muted mt-0.5">
+                  Complete courses, activities, and assessments to unlock and claim badges.
                 </p>
               </div>
-            ))}
+            ) : (
+              <div className="space-y-2">
+                {recentClaimed.slice(0, 3).map((badge) => (
+                  <div
+                    key={`${badge.recordId}-${badge.achievementPeriod}`}
+                    className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 border border-uplift-border"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <BadgeEmblem
+                        icon={badge.icon}
+                        category={badge.category}
+                        status={badge.status}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-uplift-navy truncate">
+                          {badge.name}
+                        </p>
+                        <p className="text-[10px] text-uplift-muted">
+                          Claimed{' '}
+                          {badge.claimedAt
+                            ? new Date(badge.claimedAt).toLocaleDateString('en-US', {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric',
+                              })
+                            : ''}
+                        </p>
+                      </div>
+                    </div>
+                    {badge.achievementPeriod !== 'global' && (
+                      <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-uplift-blue-soft text-uplift-navy shrink-0">
+                        {badge.achievementPeriod}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Award,
   BookHeart,
   Bot,
   ChevronLeft,
@@ -18,6 +19,7 @@ import { useAuth } from '../context/AuthContext';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/badges', label: 'Achievement Badges', icon: Award },
   { to: '/diary', label: 'Personal Diary', icon: BookHeart },
   { to: '/notes', label: 'My Notes', icon: NotebookPen },
   { to: '/companion', label: 'AI Companion', icon: Bot },
@@ -25,6 +27,7 @@ const NAV_ITEMS = [
 
 const PAGE_TITLES: Record<string, string> = {
   '/dashboard': 'Employee Dashboard',
+  '/badges': 'Achievement Badges',
   '/diary': 'Digital Personal Diary',
   '/notes': 'Technical Work Notebook',
   '/companion': 'AI Personal Companion',

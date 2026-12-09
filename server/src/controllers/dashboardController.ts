@@ -167,6 +167,14 @@ export async function createLearningActivity(
     const activityType = (parsed.activityType || 'reading') as ActivityType;
     const status = parsed.status || 'pending';
     const targetMinutes = parsed.targetMinutes ?? 30;
+    const passingScore = parsed.passingScore ?? 70;
+    const score = parsed.score ?? null;
+    const passed =
+      activityType === 'assessment'
+        ? score !== null
+          ? score >= passingScore
+          : parsed.passed ?? (status === 'completed' ? true : null)
+        : null;
 
     const activity = await LearningActivity.create({
       employeeId: req.employeeId!,
@@ -178,17 +186,25 @@ export async function createLearningActivity(
       targetMinutes,
       completedMinutes:
         status === 'completed' ? targetMinutes : parsed.completedMinutes ?? 0,
+      passingScore,
+      score,
+      passed,
       status,
       completedAt: status === 'completed' ? new Date() : null,
     });
 
+    let completionResult = null;
     if (status === 'completed') {
-      await recordLearningCompletion(req.employeeId!, activity);
+      completionResult = await recordLearningCompletion(req.employeeId!, activity);
     } else {
       await recalculateSkillProgress(req.employeeId!, activity.skillName);
     }
 
-    res.status(201).json({ success: true, data: activity });
+    res.status(201).json({
+      success: true,
+      data: activity,
+      newlyUnlockedBadges: completionResult?.newlyUnlockedBadges || [],
+    });
   } catch (err) {
     next(err);
   }
@@ -209,7 +225,9 @@ export async function updateLearningActivity(
       throw new AppError('Learning activity not found.', 404);
     }
 
-    const wasCompleted = activity.status === 'completed';
+    const wasValidCompleted =
+      activity.status === 'completed' &&
+      (activity.activityType !== 'assessment' || activity.passed !== false);
     const prevSkill = activity.skillName;
 
     if (parsed.title !== undefined) activity.title = parsed.title;
@@ -219,6 +237,9 @@ export async function updateLearningActivity(
     if (parsed.activityType !== undefined) activity.activityType = parsed.activityType;
     if (parsed.targetMinutes !== undefined) activity.targetMinutes = parsed.targetMinutes;
     if (parsed.completedMinutes !== undefined) activity.completedMinutes = parsed.completedMinutes;
+    if (parsed.passingScore !== undefined) activity.passingScore = parsed.passingScore;
+    if (parsed.score !== undefined) activity.score = parsed.score;
+
     if (parsed.status !== undefined) {
       activity.status = parsed.status;
       if (parsed.status === 'completed') {
@@ -226,13 +247,30 @@ export async function updateLearningActivity(
         activity.completedMinutes = Math.max(activity.completedMinutes, activity.targetMinutes);
       } else {
         activity.completedAt = null;
+        if (activity.activityType === 'assessment' && parsed.score === undefined && parsed.passed === undefined) {
+          activity.passed = null;
+        }
+      }
+    }
+
+    if (activity.activityType === 'assessment') {
+      if (parsed.score !== undefined && parsed.score !== null) {
+        activity.passed = parsed.score >= activity.passingScore;
+      } else if (parsed.passed !== undefined) {
+        activity.passed = parsed.passed;
+      } else if (activity.status === 'completed' && activity.passed === null) {
+        activity.passed = true;
       }
     }
 
     await activity.save();
 
+    const isNowValidCompleted =
+      activity.status === 'completed' &&
+      (activity.activityType !== 'assessment' || activity.passed !== false);
+
     let streakUpdate = null;
-    if (!wasCompleted && activity.status === 'completed') {
+    if (!wasValidCompleted && isNowValidCompleted) {
       streakUpdate = await recordLearningCompletion(req.employeeId!, activity);
     } else {
       await recalculateSkillProgress(req.employeeId!, activity.skillName);
@@ -245,6 +283,7 @@ export async function updateLearningActivity(
       success: true,
       data: activity,
       streakUpdate,
+      newlyUnlockedBadges: streakUpdate?.newlyUnlockedBadges || [],
     });
   } catch (err) {
     next(err);

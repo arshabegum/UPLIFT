@@ -35,6 +35,9 @@ export interface LearningActivity {
   activityType: ActivityType;
   targetMinutes: number;
   completedMinutes: number;
+  passingScore?: number;
+  score?: number | null;
+  passed?: boolean | null;
   status: 'pending' | 'in_progress' | 'completed';
   completedAt?: string | null;
   createdAt: string;
@@ -69,6 +72,59 @@ export interface Achievement {
   progressPercent: number;
 }
 
+export type BadgeCategory =
+  | 'consistency'
+  | 'course_completion'
+  | 'learning_activity'
+  | 'monthly_achievement';
+
+export type EmployeeBadgeStatus = 'LOCKED' | 'UNCLAIMED' | 'CLAIMED';
+
+export interface AchievementBadge {
+  recordId: string;
+  badgeId: string;
+  name: string;
+  description: string;
+  category: BadgeCategory;
+  requirementType: string;
+  requirementValue: number;
+  icon: string;
+  status: EmployeeBadgeStatus;
+  currentProgress: number;
+  progressPercent: number;
+  unlockedAt: string | null;
+  claimedAt: string | null;
+  achievementPeriod: string;
+}
+
+export interface BadgeStats {
+  totalAvailable: number;
+  totalEarned: number;
+  totalClaimed: number;
+  totalUnclaimed: number;
+  totalLocked: number;
+  currentMonthKey: string;
+}
+
+export interface LearningProgressCounters {
+  coursesCompleted: number;
+  activitiesCompleted: number;
+  assessmentsPassed: number;
+  currentStreak: number;
+  longestStreak: number;
+  monthlyActivitiesCompleted: number;
+  currentMonthKey: string;
+}
+
+export interface BadgesOverviewResponse {
+  badges: AchievementBadge[];
+  monthlyHistory: AchievementBadge[];
+  claimedBadges: AchievementBadge[];
+  unclaimedBadges: AchievementBadge[];
+  stats: BadgeStats;
+  progress: LearningProgressCounters;
+}
+
 export interface TodoTask {
   _id: string;
   title: string;
@@ -96,6 +152,8 @@ export interface DashboardOverview {
     totalLearningActivities: number;
     completedCount: number;
     pendingCount: number;
+    coursesCompleted: number;
+    assessmentsPassed: number;
     currentStreak: number;
     longestStreak: number;
     skillsInProgress: number;
@@ -117,6 +175,12 @@ export interface DashboardOverview {
   };
   skills: LearningProgressSkill[];
   achievements: Achievement[];
+  badgeSummary: {
+    stats: BadgeStats;
+    progress: LearningProgressCounters;
+    recentClaimed: AchievementBadge[];
+    unclaimedBadges: AchievementBadge[];
+  };
   weeklyActivityChart: Array<{
     date: string;
     day: string;

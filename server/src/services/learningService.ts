@@ -1,9 +1,17 @@
 import { Types } from 'mongoose';
 import { ACHIEVEMENTS } from '../config/learningConfig';
-import { LearningActivity, ILearningActivity } from '../models/LearningActivity';
+import { ILearningActivity, LearningActivity } from '../models/LearningActivity';
 import { LearningProgress } from '../models/LearningProgress';
-import { LearningStreak } from '../models/LearningStreak';
-import { getLastNDates, getLocalDateKey, getOffsetDateKey } from '../utils/dateUtils';
+import { getLastNDates, getLocalDateKey } from '../utils/dateUtils';
+import {
+  EnrichedBadge,
+  evaluateEmployeeBadges,
+  getEmployeeBadgesOverview,
+  isValidCompletedActivity,
+} from './badgeService';
+import { getSyncedStreak, updateStreakForCompletion } from './streakService';
+
+export { getSyncedStreak };
 
 export async function recalculateSkillProgress(
   employeeId: Types.ObjectId,
@@ -12,14 +20,14 @@ export async function recalculateSkillProgress(
 ): Promise<void> {
   const activities = await LearningActivity.find({ employeeId, skillName });
   const total = activities.length;
-  const completed = activities.filter((a) => a.status === 'completed').length;
+  const completed = activities.filter(isValidCompletedActivity).length;
 
   const proficiencyPercent =
     total === 0
       ? 0
       : Math.round(
           activities.reduce((acc, act) => {
-            if (act.status === 'completed') return acc + 100;
+            if (isValidCompletedActivity(act)) return acc + 100;
             if (act.status === 'in_progress') {
               const ratio =
                 act.targetMinutes > 0
@@ -56,93 +64,21 @@ export async function recordLearningCompletion(
   employeeId: Types.ObjectId,
   activity: ILearningActivity,
   completionDate: Date = new Date()
-): Promise<{ currentStreak: number }> {
+): Promise<{ currentStreak: number; newlyUnlockedBadges: EnrichedBadge[] }> {
   const todayKey = getLocalDateKey(completionDate);
-  const yesterdayKey = getOffsetDateKey(-1, completionDate);
 
-  // 1. Update streak based on actual completion date
-  let streak = await LearningStreak.findOne({ employeeId });
-  if (!streak) {
-    streak = new LearningStreak({
-      employeeId,
-      currentStreak: 0,
-      longestStreak: 0,
-      lastActiveDate: null,
-      activeDates: [],
-    });
-  }
-
-  if (!streak.activeDates.includes(todayKey)) {
-    streak.activeDates.push(todayKey);
-  }
-
-  if (streak.lastActiveDate === todayKey) {
-    if (streak.currentStreak === 0) streak.currentStreak = 1;
-  } else if (streak.lastActiveDate === yesterdayKey) {
-    streak.currentStreak += 1;
-    streak.lastActiveDate = todayKey;
+  let currentStreak: number;
+  if (isValidCompletedActivity(activity)) {
+    currentStreak = await updateStreakForCompletion(employeeId, completionDate);
   } else {
-    streak.currentStreak = 1;
-    streak.lastActiveDate = todayKey;
+    const synced = await getSyncedStreak(employeeId, completionDate);
+    currentStreak = synced.currentStreak;
   }
 
-  if (streak.currentStreak > streak.longestStreak) {
-    streak.longestStreak = streak.currentStreak;
-  }
-  await streak.save();
-
-  // 2. Update skill progress
   await recalculateSkillProgress(employeeId, activity.skillName, todayKey);
+  const { newlyUnlockedBadges } = await evaluateEmployeeBadges(employeeId, completionDate);
 
-  return { currentStreak: streak.currentStreak };
-}
-
-export async function getSyncedStreak(employeeId: Types.ObjectId, refDate: Date = new Date()) {
-  const todayKey = getLocalDateKey(refDate);
-  const yesterdayKey = getOffsetDateKey(-1, refDate);
-
-  let streak = await LearningStreak.findOne({ employeeId });
-  if (!streak) {
-    streak = await LearningStreak.create({
-      employeeId,
-      currentStreak: 0,
-      longestStreak: 0,
-      lastActiveDate: null,
-      activeDates: [],
-    });
-  }
-
-  // If employee missed yesterday and hasn't done anything today, reset active currentStreak to 0
-  if (
-    streak.currentStreak > 0 &&
-    streak.lastActiveDate &&
-    streak.lastActiveDate !== todayKey &&
-    streak.lastActiveDate !== yesterdayKey
-  ) {
-    streak.currentStreak = 0;
-    await streak.save();
-  }
-
-  const last7Dates = getLastNDates(7, refDate);
-  const activeSet = new Set(streak.activeDates);
-  const weeklyCalendar = last7Dates.map((dateKey) => {
-    const parsed = new Date(`${dateKey}T12:00:00`);
-    const dayLabel = parsed.toLocaleDateString('en-US', { weekday: 'short' });
-    return {
-      date: dateKey,
-      dayLabel,
-      active: activeSet.has(dateKey),
-      isToday: dateKey === todayKey,
-    };
-  });
-
-  return {
-    currentStreak: streak.currentStreak,
-    longestStreak: streak.longestStreak,
-    lastActiveDate: streak.lastActiveDate,
-    activeDates: streak.activeDates,
-    weeklyCalendar,
-  };
+  return { currentStreak, newlyUnlockedBadges };
 }
 
 export async function getLearningStatsAndAchievements(
@@ -152,14 +88,15 @@ export async function getLearningStatsAndAchievements(
   const todayKey = getLocalDateKey(refDate);
   const monthPrefix = todayKey.slice(0, 7); // YYYY-MM
 
-  const [activities, skills, streakInfo] = await Promise.all([
+  const [activities, skills, streakInfo, badgeOverview] = await Promise.all([
     LearningActivity.find({ employeeId }).sort({ updatedAt: -1 }),
     LearningProgress.find({ employeeId }).sort({ proficiencyPercent: -1 }),
     getSyncedStreak(employeeId, refDate),
+    getEmployeeBadgesOverview(employeeId, refDate),
   ]);
 
-  const completedActivities = activities.filter((a) => a.status === 'completed');
-  const pendingActivities = activities.filter((a) => a.status !== 'completed');
+  const completedActivities = activities.filter(isValidCompletedActivity);
+  const pendingActivities = activities.filter((a) => !isValidCompletedActivity(a));
 
   const completedToday = completedActivities.filter(
     (a) => a.completedAt && getLocalDateKey(new Date(a.completedAt)) === todayKey
@@ -235,6 +172,8 @@ export async function getLearningStatsAndAchievements(
       totalLearningActivities: activities.length,
       completedCount: completedActivities.length,
       pendingCount: pendingActivities.length,
+      coursesCompleted: badgeOverview.progress.coursesCompleted,
+      assessmentsPassed: badgeOverview.progress.assessmentsPassed,
       currentStreak: streakInfo.currentStreak,
       longestStreak: streakInfo.longestStreak,
       skillsInProgress,
@@ -251,6 +190,12 @@ export async function getLearningStatsAndAchievements(
     streak: streakInfo,
     skills,
     achievements,
+    badgeSummary: {
+      stats: badgeOverview.stats,
+      progress: badgeOverview.progress,
+      recentClaimed: badgeOverview.claimedBadges.slice(0, 4),
+      unclaimedBadges: badgeOverview.unclaimedBadges,
+    },
     weeklyActivityChart,
   };
 }

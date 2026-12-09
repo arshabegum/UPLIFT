@@ -4,6 +4,7 @@ import { AssignedWorkTask } from '../models/AssignedWorkTask';
 import { ChatbotPreference } from '../models/ChatbotPreference';
 import { DiaryEntry } from '../models/DiaryEntry';
 import { Employee } from '../models/Employee';
+import { EmployeeBadge } from '../models/EmployeeBadge';
 import { LearningActivity } from '../models/LearningActivity';
 import { TodoTask } from '../models/TodoTask';
 import { WorkNote } from '../models/WorkNote';
@@ -40,6 +41,7 @@ async function runSeed() {
   await Promise.all([
     AssignedWorkTask.deleteMany({ employeeId: employee._id }),
     LearningActivity.deleteMany({ employeeId: employee._id }),
+    EmployeeBadge.deleteMany({ employeeId: employee._id }),
     TodoTask.deleteMany({ employeeId: employee._id }),
     DiaryEntry.deleteMany({ employeeId: employee._id }),
     WorkNote.deleteMany({ employeeId: employee._id }),
@@ -100,6 +102,9 @@ async function runSeed() {
     activityType: 'assessment',
     targetMinutes: 30,
     completedMinutes: 30,
+    passingScore: 70,
+    score: 95,
+    passed: true,
     status: 'completed',
     completedAt: new Date(),
   });

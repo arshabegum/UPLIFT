@@ -10,6 +10,9 @@ export interface ILearningActivity extends Document {
   activityType: ActivityType;
   targetMinutes: number;
   completedMinutes: number;
+  passingScore: number;
+  score?: number | null;
+  passed?: boolean | null;
   status: 'pending' | 'in_progress' | 'completed';
   completedAt?: Date | null;
   createdAt: Date;
@@ -30,6 +33,9 @@ const learningActivitySchema = new Schema<ILearningActivity>(
     },
     targetMinutes: { type: Number, min: 5, max: 1000, default: 30 },
     completedMinutes: { type: Number, min: 0, max: 1000, default: 0 },
+    passingScore: { type: Number, min: 0, max: 100, default: 70 },
+    score: { type: Number, min: 0, max: 100, default: null },
+    passed: { type: Boolean, default: null },
     status: { type: String, enum: ['pending', 'in_progress', 'completed'], default: 'pending' },
     completedAt: { type: Date, default: null },
   },

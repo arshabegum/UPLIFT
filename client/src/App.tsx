@@ -3,6 +3,7 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { PublicOnlyRoute } from './components/PublicOnlyRoute';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
+import { BadgesPage } from './features/badges/BadgesPage';
 import { CompanionPage } from './features/companion/CompanionPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { DiaryPage } from './features/diary/DiaryPage';
@@ -30,6 +31,7 @@ export function App() {
             <Route element={<ProtectedRoute />}>
               <Route element={<AppLayout />}>
                 <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/badges" element={<BadgesPage />} />
                 <Route path="/diary" element={<DiaryPage />} />
                 <Route path="/notes" element={<NotesPage />} />
                 <Route path="/companion" element={<CompanionPage />} />

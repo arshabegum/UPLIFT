@@ -1,4 +1,4 @@
-import { BookOpenCheck, Flame, Layers, TrendingUp } from 'lucide-react';
+import { BookOpenCheck, Calendar, Flame, GraduationCap, Layers, Target, TrendingUp } from 'lucide-react';
 import { DashboardOverview } from '../../types';
 
 export function StatsSummaryCards({ summary }: { summary: DashboardOverview['summary'] }) {
@@ -33,6 +33,39 @@ export function StatsSummaryCards({ summary }: { summary: DashboardOverview['sum
     },
   ];
 
+  const milestoneCounters = [
+    {
+      label: 'Consecutive Streak',
+      value: `${summary.currentStreak}d`,
+      icon: Flame,
+      color: 'text-amber-600',
+    },
+    {
+      label: 'Completed Courses',
+      value: String(summary.coursesCompleted),
+      icon: GraduationCap,
+      color: 'text-uplift-blue',
+    },
+    {
+      label: 'Completed Activities',
+      value: String(summary.completedCount),
+      icon: BookOpenCheck,
+      color: 'text-uplift-teal',
+    },
+    {
+      label: 'Passed Assessments',
+      value: String(summary.assessmentsPassed),
+      icon: Target,
+      color: 'text-uplift-navy',
+    },
+    {
+      label: 'This Month Activities',
+      value: String(summary.completedThisMonthCount),
+      icon: Calendar,
+      color: 'text-uplift-teal',
+    },
+  ];
+
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -54,6 +87,22 @@ export function StatsSummaryCards({ summary }: { summary: DashboardOverview['sum
                 <div className={`h-10 w-10 rounded-xl flex items-center justify-center ${card.iconBg}`}>
                   <Icon className="h-5 w-5" />
                 </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Milestone Progress Strip */}
+      <div className="bg-white rounded-2xl border border-uplift-border p-4 shadow-card grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        {milestoneCounters.map((item) => {
+          const Icon = item.icon;
+          return (
+            <div key={item.label} className="flex items-center gap-2.5 px-2 py-1">
+              <Icon className={`h-4 w-4 shrink-0 ${item.color}`} />
+              <div className="min-w-0">
+                <p className="text-[11px] text-uplift-muted truncate">{item.label}</p>
+                <p className="text-sm font-bold text-uplift-navy">{item.value}</p>
               </div>
             </div>
           );

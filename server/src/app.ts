@@ -6,6 +6,7 @@ import path from 'path';
 import { env } from './config/env';
 import { errorHandler, notFoundHandler } from './middleware/errorMiddleware';
 import authRoutes from './routes/authRoutes';
+import badgeRoutes from './routes/badgeRoutes';
 import companionRoutes from './routes/companionRoutes';
 import dashboardRoutes from './routes/dashboardRoutes';
 import diaryRoutes from './routes/diaryRoutes';
@@ -47,6 +48,7 @@ export function createApp() {
   });
 
   app.use('/api/auth', authRoutes);
+  app.use('/api/badges', badgeRoutes);
   app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/diary', diaryRoutes);
   app.use('/api/notes', notesRoutes);
