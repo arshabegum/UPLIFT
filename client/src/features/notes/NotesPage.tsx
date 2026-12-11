@@ -131,9 +131,9 @@ export function NotesPage() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex-1 min-h-0 flex flex-col gap-4 overflow-hidden">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-uplift-navy flex items-center gap-2">
             <NotebookPen className="h-6 w-6 text-uplift-blue" />
@@ -155,10 +155,10 @@ export function NotesPage() {
       </div>
 
       {/* Split Notebook Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 min-h-[38rem]">
+      <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 gap-5 overflow-hidden">
         {/* Notes Sidebar (4 cols) */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-uplift-border shadow-card flex flex-col overflow-hidden">
-          <div className="p-4 border-b border-uplift-border">
+        <div className="h-44 lg:h-full lg:col-span-4 shrink-0 min-h-0 bg-white rounded-2xl border border-uplift-border shadow-card flex flex-col overflow-hidden">
+          <div className="shrink-0 p-4 border-b border-uplift-border">
             <div className="relative">
               <Search className="h-4 w-4 text-uplift-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -171,7 +171,7 @@ export function NotesPage() {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y divide-uplift-border">
+          <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-uplift-border">
             {loading ? (
               <LoadingSpinner label="Loading notes..." />
             ) : notes.length === 0 ? (
@@ -230,9 +230,9 @@ export function NotesPage() {
         </div>
 
         {/* Note Editor / Detail View (8 cols) */}
-        <div className="lg:col-span-8 bg-white rounded-2xl border border-uplift-border shadow-card flex flex-col">
+        <div className="flex-1 min-h-0 lg:h-full lg:col-span-8 bg-white rounded-2xl border border-uplift-border shadow-card flex flex-col overflow-hidden">
           {!selectedNote && !isCreating ? (
-            <div className="flex-1 flex flex-col items-center justify-center p-10 text-center">
+            <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center p-10 text-center">
               <NotebookPen className="h-12 w-12 text-uplift-blue/70 mb-3" />
               <h3 className="text-lg font-semibold text-uplift-navy">
                 Select a note or create a new one
@@ -250,8 +250,8 @@ export function NotesPage() {
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSave} className="flex-1 flex flex-col p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-uplift-border">
+            <form onSubmit={handleSave} className="flex-1 min-h-0 flex flex-col p-6 space-y-4 overflow-hidden">
+              <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-uplift-border">
                 <div className="flex items-center gap-3 text-xs text-uplift-muted">
                   {selectedNote && (
                     <>
@@ -309,11 +309,11 @@ export function NotesPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Note Title (e.g., PostgreSQL Connection Pool Tuning)"
-                className="w-full text-xl font-bold text-uplift-navy placeholder:text-slate-300 focus:outline-none"
+                className="shrink-0 w-full text-xl font-bold text-uplift-navy placeholder:text-slate-300 focus:outline-none"
                 required
               />
 
-              <div className="flex items-center gap-2">
+              <div className="shrink-0 flex items-center gap-2">
                 <Tag className="h-4 w-4 text-uplift-muted shrink-0" />
                 <input
                   type="text"
@@ -328,7 +328,7 @@ export function NotesPage() {
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 placeholder="Write technical notes, architecture decisions, commands, or code snippets here..."
-                className="flex-1 min-h-[22rem] w-full resize-none font-mono text-sm leading-relaxed text-uplift-text bg-slate-50/70 rounded-xl border border-uplift-border p-4 focus:outline-none focus:ring-2 focus:ring-uplift-blue/25"
+                className="flex-1 min-h-0 w-full resize-none overflow-y-auto font-mono text-sm leading-relaxed text-uplift-text bg-slate-50/70 rounded-xl border border-uplift-border p-4 focus:outline-none focus:ring-2 focus:ring-uplift-blue/25"
               />
             </form>
           )}

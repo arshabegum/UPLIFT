@@ -39,7 +39,7 @@ export function CompanionPage() {
   const [toneDraft, setToneDraft] = useState<'balanced' | 'warm' | 'concise'>('balanced');
   const [savingPrefs, setSavingPrefs] = useState(false);
 
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const messagesContainerRef = useRef<HTMLDivElement | null>(null);
 
   const botName = preference?.botName || 'Nova';
 
@@ -105,7 +105,13 @@ export function CompanionPage() {
   }, [activeConvId, loadMessages]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const container = messagesContainerRef.current;
+    if (container) {
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: 'smooth',
+      });
+    }
   }, [messages, sending]);
 
   const handleNewConversation = async (): Promise<string | null> => {
@@ -214,9 +220,9 @@ export function CompanionPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex-1 min-h-0 flex flex-col gap-4 overflow-hidden">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold text-uplift-navy flex items-center gap-2.5">
             <span className="h-9 w-9 rounded-xl bg-uplift-teal-soft text-uplift-teal flex items-center justify-center">
@@ -250,7 +256,7 @@ export function CompanionPage() {
       </div>
 
       {!aiConfigured && (
-        <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-start gap-3 text-xs text-amber-900">
+        <div className="shrink-0 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-start gap-3 text-xs text-amber-900">
           <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold">LLM API Key Not Configured</p>
@@ -266,10 +272,10 @@ export function CompanionPage() {
       )}
 
       {/* Main Chat Container */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 h-[39rem]">
+      <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 gap-5 overflow-hidden">
         {/* Conversation History Sidebar */}
-        <div className="lg:col-span-3 bg-white rounded-2xl border border-uplift-border shadow-card flex flex-col overflow-hidden">
-          <div className="px-4 py-3 border-b border-uplift-border flex items-center justify-between">
+        <div className="h-36 lg:h-full lg:col-span-3 shrink-0 min-h-0 bg-white rounded-2xl border border-uplift-border shadow-card flex flex-col overflow-hidden">
+          <div className="shrink-0 px-4 py-3 border-b border-uplift-border flex items-center justify-between">
             <span className="text-xs font-semibold text-uplift-muted uppercase tracking-wide">
               Conversations
             </span>
@@ -277,7 +283,7 @@ export function CompanionPage() {
               {conversations.length}
             </span>
           </div>
-          <div className="flex-1 overflow-y-auto divide-y divide-uplift-border">
+          <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-uplift-border">
             {conversations.length === 0 ? (
               <p className="p-6 text-xs text-center text-uplift-muted">
                 Start a conversation with {botName} below.
@@ -319,11 +325,14 @@ export function CompanionPage() {
         </div>
 
         {/* Active Chat Thread */}
-        <div className="lg:col-span-9 bg-white rounded-2xl border border-uplift-border shadow-card flex flex-col overflow-hidden">
+        <div className="flex-1 min-h-0 lg:h-full lg:col-span-9 bg-white rounded-2xl border border-uplift-border shadow-card flex flex-col overflow-hidden">
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-slate-50/50">
+          <div
+            ref={messagesContainerRef}
+            className="flex-1 min-h-0 overflow-y-auto p-5 space-y-4 bg-slate-50/50"
+          >
             {messages.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center px-4">
+              <div className="min-h-full flex flex-col items-center justify-center text-center px-4 py-4">
                 <div className="h-14 w-14 rounded-2xl bg-uplift-teal-soft text-uplift-teal flex items-center justify-center mb-4">
                   <Sparkles className="h-7 w-7" />
                 </div>
@@ -418,14 +427,12 @@ export function CompanionPage() {
                 <span>{sendError}</span>
               </div>
             )}
-
-            <div ref={messagesEndRef} />
           </div>
 
           {/* Composer */}
           <form
             onSubmit={(e) => handleSendMessage(e)}
-            className="p-4 bg-white border-t border-uplift-border flex items-end gap-3"
+            className="shrink-0 p-4 bg-white border-t border-uplift-border flex items-end gap-3"
           >
             <textarea
               rows={1}
@@ -438,7 +445,7 @@ export function CompanionPage() {
                 }
               }}
               placeholder={`Message ${botName} (ask a technical question or share how your day is going)...`}
-              className="flex-1 resize-none px-4 py-2.5 rounded-xl border border-uplift-border text-sm focus:outline-none focus:ring-2 focus:ring-uplift-teal/30 max-h-32"
+              className="flex-1 resize-none overflow-y-auto px-4 py-2.5 rounded-xl border border-uplift-border text-sm focus:outline-none focus:ring-2 focus:ring-uplift-teal/30 max-h-32"
             />
             <button
               type="submit"

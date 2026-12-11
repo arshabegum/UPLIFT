@@ -43,6 +43,8 @@ export function AppLayout() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   const pageTitle = PAGE_TITLES[location.pathname] || 'UPLIFT';
+  const isStaticViewportPage =
+    location.pathname === '/companion' || location.pathname === '/notes';
 
   const initials =
     employee?.name
@@ -59,14 +61,18 @@ export function AppLayout() {
   };
 
   return (
-    <div className="min-h-screen flex bg-uplift-bg text-uplift-text">
-      {/* Desktop Collapsible Sidebar */}
+    <div
+      className={`flex bg-uplift-bg text-uplift-text ${
+        isStaticViewportPage ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'
+      }`}
+    >
+      {/* Desktop Fixed Collapsible Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col bg-uplift-navy text-white transition-all duration-200 shrink-0 ${
+        className={`hidden lg:flex flex-col fixed left-0 top-0 z-40 h-[100dvh] bg-uplift-navy text-white transition-all duration-200 ${
           sidebarCollapsed ? 'w-20' : 'w-64'
         }`}
       >
-        <div className="h-16 px-4 flex items-center justify-between border-b border-white/10">
+        <div className="h-16 px-4 flex items-center justify-between border-b border-white/10 shrink-0">
           <BrandLogo collapsed={sidebarCollapsed} dark />
           <button
             type="button"
@@ -83,7 +89,7 @@ export function AppLayout() {
           </button>
         </div>
 
-        <nav className="flex-1 px-3 py-5 space-y-1.5">
+        <nav className="flex-1 min-h-0 overflow-y-auto px-3 py-5 space-y-1.5">
           {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
@@ -103,7 +109,7 @@ export function AppLayout() {
           ))}
         </nav>
 
-        <div className="p-3 border-t border-white/10 space-y-1">
+        <div className="mt-auto shrink-0 p-3 border-t border-white/10 space-y-1">
           <NavLink
             to="/settings"
             title={sidebarCollapsed ? 'Profile Settings' : undefined}
@@ -139,8 +145,8 @@ export function AppLayout() {
             className="fixed inset-0 bg-uplift-navy/60 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative w-72 max-w-[80vw] bg-uplift-navy text-white flex flex-col z-10 shadow-2xl">
-            <div className="h-16 px-4 flex items-center justify-between border-b border-white/10">
+          <aside className="relative w-72 max-w-[80vw] h-[100dvh] bg-uplift-navy text-white flex flex-col z-10 shadow-2xl">
+            <div className="h-16 px-4 flex items-center justify-between border-b border-white/10 shrink-0">
               <BrandLogo dark />
               <button
                 type="button"
@@ -151,7 +157,7 @@ export function AppLayout() {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <nav className="flex-1 px-3 py-5 space-y-1.5">
+            <nav className="flex-1 min-h-0 overflow-y-auto px-3 py-5 space-y-1.5">
               {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
                 <NavLink
                   key={to}
@@ -170,7 +176,7 @@ export function AppLayout() {
                 </NavLink>
               ))}
             </nav>
-            <div className="p-3 border-t border-white/10 space-y-1">
+            <div className="mt-auto shrink-0 p-3 border-t border-white/10 space-y-1">
               <NavLink
                 to="/settings"
                 onClick={() => setMobileMenuOpen(false)}
@@ -193,9 +199,13 @@ export function AppLayout() {
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div
+        className={`flex-1 flex flex-col min-w-0 transition-all duration-200 ${
+          isStaticViewportPage ? 'min-h-0 h-full overflow-hidden' : ''
+        } ${sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64'}`}
+      >
         {/* Top Navigation */}
-        <header className="h-16 bg-white border-b border-uplift-border px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
+        <header className="h-16 shrink-0 bg-white border-b border-uplift-border px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -281,7 +291,11 @@ export function AppLayout() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main
+          className={`flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto ${
+            isStaticViewportPage ? 'min-h-0 overflow-hidden flex flex-col' : ''
+          }`}
+        >
           <Outlet />
         </main>
       </div>
